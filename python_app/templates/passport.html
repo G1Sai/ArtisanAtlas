@@ -1,1 +1,29 @@
-{% extends "base.html" %}{% block title %}{{ passport.entity.name }} | Artisan Atlas{% endblock %}{% block content %}<p class="eyebrow">{{ passport.entity.get_kind_display }} passport</p><h1>{{ passport.entity.name }}</h1><p>{{ passport.public_id }} · Issued {{ passport.issued_at|date:"d M Y" }}</p><p>{{ passport.entity.description }}</p>{% if passport.entity.category %}<p>Category: {{ passport.entity.get_category_display }}</p>{% endif %}<dl>{% for k,v in passport.entity.attributes.items %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}</dl><h2>Connected provenance</h2><section class="grid">{% for label,entity,role,quantity,unit in links %}<article><p class="eyebrow">{{ label }}</p><h3><a href="{% url 'passport' entity.passport.public_id %}">{{ entity.name }}</a></h3><p>{{ role }} {% if quantity != None %}{{ quantity }} {{ unit }}{% endif %}</p><small>Relationship published; independent verification not established by this link.</small></article>{% empty %}<p>No published relationships yet.</p>{% endfor %}</section><h2>Claims and verification</h2>{% for c in claims %}<article><strong>{{ c.get_status_display }}</strong><p>{{ c.text }}</p><p>{{ c.public_summary }}</p></article>{% empty %}<p>No reviewed claims published. Issuance is not certification.</p>{% endfor %}<p><a href="mailto:origin@artisanatlas.in">Report a correction or consent concern</a></p>{% endblock %}
+{% extends "base.html" %}
+{% block title %}{{ passport.entity.name }} | Artisan Atlas{% endblock %}
+{% block content %}
+<section class="section">
+  <p class="eyebrow">{{ passport.entity.get_kind_display }} passport</p>
+  <h1>{{ passport.entity.name }}</h1>
+  <p>{{ passport.public_id }} · Issued {{ passport.issued_at|date:"d M Y" }}</p>
+  {% if description %}<p>{{ description }}</p>{% endif %}
+  {% if passport.entity.category_definition %}<p>Category: {{ passport.entity.category_definition.name }}</p>{% endif %}
+  {% if attributes %}<h2>Product information</h2><dl>{% for attribute in attributes %}
+    <dt>{{ attribute.definition.label }}</dt>
+    <dd>{% if attribute.reference %}<a href="{% url 'passport' attribute.reference.passport.public_id %}">{{ attribute.reference.name }}</a>{% else %}{{ attribute.value }}{% endif %}</dd>
+  {% endfor %}</dl>{% endif %}
+  <h2>Connected provenance</h2>
+  <section class="grid">
+  {% for label,entity,role,quantity,unit in links %}
+    <article class="card"><p class="eyebrow">{{ label }}</p>
+      <h3><a href="{% url 'passport' entity.passport.public_id %}">{{ entity.name }}</a></h3>
+      <p>{{ role }} {% if quantity != None %}{{ quantity }} {{ unit }}{% endif %}</p>
+      <small>Relationship published; independent verification is not established by this link.</small></article>
+  {% empty %}<p>No published relationships yet.</p>{% endfor %}
+  </section>
+  <h2>Claims and verification</h2>
+  {% for claim in claims %}
+    <article class="card"><strong>{{ claim.status }}</strong><p>{{ claim.text }}</p><p>{{ claim.summary }}</p></article>
+  {% empty %}<p>No reviewed claims published. Issuance is not certification.</p>{% endfor %}
+  <p><a href="mailto:origin@artisanatlas.in?subject=Provenance%20correction%20or%20consent%20withdrawal">Report a correction or consent concern</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Temporarily unavailable | Artisan Atlas{% endblock %}
+{% block content %}
+<section class="intro">
+  <p class="eyebrow">Service notice · 500</p>
+  <h1>Temporarily unavailable.</h1>
+  <p class="lead">The atlas is temporarily unavailable. Please try again later.</p>
+  <div class="actions"><a class="button" href="{% url 'trace' %}">Search again</a><a class="text-link" href="{% url 'home' %}">Return home</a></div>
+</section>
+{% endblock %}

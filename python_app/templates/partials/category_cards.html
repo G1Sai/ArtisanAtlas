@@ -1,0 +1,9 @@
+<div class="grid category-grid">
+  {% for category in category_cards %}
+  <article>
+    <h3>{{ category.name }}</h3>
+    <p>{{ category.description }}</p>
+    <a class="text-link" href="{% url 'category_directory' category.slug %}">Explore {{ category.name }}</a>
+  </article>
+  {% endfor %}
+</div>

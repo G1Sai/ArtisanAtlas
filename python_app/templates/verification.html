@@ -1,1 +1,30 @@
-{% extends "base.html" %}{% block content %}<h1>Evidence, not just a QR code.</h1><p>Issuance identifies a published record and does not certify authenticity. Claims are separately labelled as unverified, self-declared, document-reviewed, independently verified or rejected. GI references do not establish individual product eligibility.</p>{% endblock %}
+{% extends "base.html" %}
+{% block content %}
+<section class="intro">
+  <p class="eyebrow">Verification methodology</p>
+  <h1>Evidence, not just a QR code.</h1>
+  <p class="lead">Publication and verification are distinct. Issuance provides a stable link to documentation, not certification of an item.</p>
+</section>
+<section class="prose">
+  <h2>What the claim labels mean</h2>
+  <dl class="definition-list">
+    <dt>Unverified</dt><dd>No supporting review has established the claim.</dd>
+    <dt>Self-declared</dt><dd>The claim is provided by the submitting party; it is not independently established.</dd>
+    <dt>Pending review</dt><dd>Review has not concluded; the claim must not be interpreted as verified.</dd>
+    <dt>Document-reviewed</dt><dd>Relevant documents have been reviewed within the stated scope and limitations.</dd>
+    <dt>Independently verified</dt><dd>Review is independent of the submitting party, within the recorded scope.</dd>
+    <dt>Rejected</dt><dd>The review did not establish the claim or identified a reason to reject it.</dd>
+    <dt>Expired</dt><dd>The recorded review or evidence validity period has ended.</dd>
+  </dl>
+  <p>These labels describe the target verification framework. Public records display the claim statuses supported by the current application and the scope actually recorded.</p>
+  <h2>What is not established</h2>
+  <ul>
+    <li>A published passport does not establish the authenticity of every physical item.</li>
+    <li>A verified artisan does not automatically verify every associated product.</li>
+    <li>A geographical indication registration does not automatically establish eligibility of a producer or product.</li>
+    <li>Estimated sourcing or mass balance must not be presented as exact physical origin.</li>
+    <li>Artisan Atlas does not claim to be a statutory certification authority.</li>
+  </ul>
+  <p><a href="mailto:origin@artisanatlas.in?subject=Artisan%20Atlas%20provenance%20correction">Report a provenance concern</a>.</p>
+</section>
+{% endblock %}

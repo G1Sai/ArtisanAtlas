@@ -1,0 +1,34 @@
+# Isolated staging only. No custom production domain, paid plan or disk.
+# Manually deploy the tested python-rebuild commit once CI passes.
+services:
+  - type: web
+    name: artisan-atlas-staging
+    runtime: python
+    plan: free
+    branch: python-rebuild
+    rootDir: python_app
+    autoDeployTrigger: off
+    buildCommand: "python -m pip install -r requirements.txt && python manage.py collectstatic --noinput"
+    startCommand: "python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 60"
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.16
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: ATLAS_STAGING
+        value: "1"
+      - key: TRUST_PROXY_HTTPS
+        value: "1"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: POSTGRES_HOST
+        sync: false
+      - key: POSTGRES_DB
+        sync: false
+      - key: POSTGRES_USER
+        sync: false
+      - key: POSTGRES_PASSWORD
+        sync: false
+      - key: POSTGRES_SSLMODE
+        value: require

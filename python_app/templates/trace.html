@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="intro">
+  <p class="eyebrow">Trace a passport</p>
+  <h1>Follow the journey.</h1>
+  <p class="lead">Enter the unique public passport identifier printed on your product label or scan its QR code.</p>
+</section>
+<section class="panel">
+  <form action="{% url 'trace' %}" method="get" class="trace-form">
+    <div class="field">
+      <label for="passport-id">Public passport ID</label>
+      <input id="passport-id" name="id" type="text" maxlength="100" autocomplete="off" spellcheck="false" placeholder="AA-PRD-…" value="{{ identifier }}" required{% if invalid_id %} aria-invalid="true" aria-describedby="id-error"{% endif %}>
+      {% if invalid_id %}<p class="error" id="id-error" role="alert">Enter a valid passport identifier without slashes, using no more than 100 characters.</p>{% endif %}
+    </div>
+    <button type="submit">Find passport</button>
+  </form>
+  <p class="muted">Only published records are displayed. Withdrawn identifiers show a status notice instead.</p>
+  <p>Don't know the ID? <a href="{% url 'directory' %}">Browse the public directory.</a></p>
+</section>
+{% endblock %}

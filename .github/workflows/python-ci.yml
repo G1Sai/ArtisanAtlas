@@ -36,6 +36,7 @@ jobs:
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py migrate --noinput
       - run: python manage.py collectstatic --noinput
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - run: python manage.py test
       - run: pip-audit -r requirements.txt
       - name: Validate production settings and static assets
@@ -85,10 +86,22 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-          cache-dependency-path: 'python_app/requirements.txt'
-      - run: python -m pip install -r requirements.txt
+          cache-dependency-path: 'python_app/requirements*.txt'
+      - run: python -m pip install -r requirements-dev.txt
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py migrate --noinput
       - run: python manage.py collectstatic --noinput
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - run: python manage.py test
+      - name: Rehearse PostgreSQL backup and isolated restore
+        env:
+          ATLAS_SYNTHETIC_CI_RESTORE: '1'
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          ATLAS_RESTORE_ACTION=seed PYTHONPATH=. python scripts/backup_rehearsal.py
+          docker exec "$POSTGRES_CONTAINER" pg_dump -U ci -Fc ci > "$RUNNER_TEMP/atlas-ci.dump"
+          docker exec "$POSTGRES_CONTAINER" createdb -U ci ci_restore
+          docker exec -i "$POSTGRES_CONTAINER" pg_restore -U ci -d ci_restore < "$RUNNER_TEMP/atlas-ci.dump"
+          POSTGRES_DB=ci_restore PYTHONPATH=. python scripts/backup_rehearsal.py
+          rm -f "$RUNNER_TEMP/atlas-ci.dump"

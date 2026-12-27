@@ -1,1 +1,21 @@
-{% extends "base.html" %}{% block content %}<h1>Contact Artisan Atlas</h1><h2>Sai Masavarapu</h2><p><a href="mailto:origin@artisanatlas.in">origin@artisanatlas.in</a></p><p>For partnerships, corrections and consent withdrawal. Do not email sensitive identity documents. Telephone details to be added.</p>{% endblock %}
+{% extends "base.html" %}
+{% block content %}
+<section class="intro">
+  <p class="eyebrow">Get in touch</p>
+  <h1>Connect with Artisan Atlas.</h1>
+  <p class="lead">For enquiries, partnerships, producer participation, provenance corrections and consent withdrawal.</p>
+</section>
+<section class="panel">
+  <h2>Sai Masavarapu</h2>
+  <p><a href="mailto:origin@artisanatlas.in">origin@artisanatlas.in</a></p>
+  <p>Telephone: To be added later.</p>
+  <p>Please do not send sensitive identity documents or confidential evidence by email. For corrections or withdrawal, include the affected public passport identifier or URL and a brief description.</p>
+</section>
+<section class="section" aria-label="Enquiry types">
+  <div class="grid">
+    {% for title, subject, description in contact_options %}
+    <article><h2>{{ title }}</h2><p>{{ description }}</p><a class="button button-secondary" href="mailto:origin@artisanatlas.in?subject={{ subject|urlencode }}">Email about {{ title|lower }}</a></article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

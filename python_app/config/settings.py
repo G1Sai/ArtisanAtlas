@@ -1,4 +1,5 @@
 import os
+from datetime import timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -6,6 +7,11 @@ from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
+ATLAS_STAGING = os.environ.get("ATLAS_STAGING") == "1"
+STAGING_HOST = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip().lower()
+if ATLAS_STAGING and (not STAGING_HOST.endswith(".onrender.com") or "/" in STAGING_HOST):
+    raise ImproperlyConfigured("Render staging requires its assigned onrender.com hostname")
+
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
     if not DEBUG:
@@ -18,7 +24,8 @@ if not DEBUG and (
 ALLOWED_HOSTS = [
     host.strip().lower()
     for host in os.environ.get(
-        "DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1" if DEBUG else ""
+        "DJANGO_ALLOWED_HOSTS",
+        STAGING_HOST if ATLAS_STAGING else ("localhost,127.0.0.1" if DEBUG else ""),
     ).split(",")
     if host.strip()
 ]
@@ -31,7 +38,12 @@ if not DEBUG and (
 ):
     raise ImproperlyConfigured("Explicit production DJANGO_ALLOWED_HOSTS required")
 PUBLIC_ORIGIN = os.environ.get(
-    "PUBLIC_ORIGIN", "http://127.0.0.1:8000" if DEBUG else "https://artisanatlas.in"
+    "PUBLIC_ORIGIN",
+    (
+        f"https://{STAGING_HOST}"
+        if ATLAS_STAGING
+        else ("http://127.0.0.1:8000" if DEBUG else "https://artisanatlas.in")
+    ),
 ).rstrip("/")
 origin = urlsplit(PUBLIC_ORIGIN)
 if (
@@ -51,23 +63,30 @@ if not DEBUG and (origin.scheme != "https" or origin.hostname not in ALLOWED_HOS
         "Production PUBLIC_ORIGIN must use HTTPS and an explicitly allowed hostname"
     )
 INSTALLED_APPS = [
-    "django.contrib.admin",
+    "atlas.security_apps.AtlasAdminConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "atlas",
+    "django_otp",
+    "django_otp.plugins.otp_totp",
+    "django_otp.plugins.otp_static",
+    "axes",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "atlas.middleware.StagingNoIndexMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django_otp.middleware.OTPMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "axes.middleware.AxesMiddleware",
 ]
 ROOT_URLCONF = "config.urls"
 TEMPLATES = [
@@ -147,3 +166,15 @@ SESSION_COOKIE_SAMESITE = CSRF_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_AGE = 3600
 SESSION_SAVE_EVERY_REQUEST = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
+
+AUTHENTICATION_BACKENDS = [
+    "axes.backends.AxesStandaloneBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
+AXES_HANDLER = "axes.handlers.database.AxesDatabaseHandler"
+AXES_FAILURE_LIMIT = 5
+AXES_COOLOFF_TIME = timedelta(minutes=15)
+AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
+AXES_SENSITIVE_PARAMETERS = ["password", "otp_token", "otp_device"]
+# Group provisioning stays fail-closed until object/field gates have passed review.
+ATLAS_ROLE_POLICY_ENFORCED = os.environ.get("ATLAS_ROLE_POLICY_ENFORCED") == "1"

@@ -5,6 +5,7 @@ from django.urls import reverse
 
 from .models import AuditLog, Category, Entity, Kind, Passport, Relationship
 from .services import transition
+from .test_helpers import approved_publish, grant_consent, revoke_consent, verified_session
 
 
 @override_settings(SECURE_SSL_REDIRECT=False)
@@ -19,42 +20,40 @@ class PassportTests(TestCase):
         self.person = Entity.objects.create(kind=Kind.ARTISAN, name="Example maker", consent=True)
         self.p = Passport.objects.create(entity=self.product)
         self.a = Passport.objects.create(entity=self.person)
+        grant_consent(self.person, self.admin)
 
     def url(self, p):
         return reverse("passport", args=[p.public_id])
 
     def test_lifecycle_and_reverse(self):
         self.assertEqual(self.client.get(self.url(self.p)).status_code, 404)
-        transition(self.p.pk, self.admin, True)
-        transition(self.a.pk, self.admin, True)
+        approved_publish(self.p, self.admin)
+        approved_publish(self.a, self.admin)
         Relationship.objects.create(
             source=self.product, target=self.person, kind="produced_by", published=True
         )
         self.assertContains(self.client.get(self.url(self.p)), "Example maker")
         self.assertContains(self.client.get(self.url(self.a)), "Example product")
-        transition(self.p.pk, self.admin, True)
-        self.assertEqual(AuditLog.objects.filter(passport=self.p).count(), 1)
+        approved_publish(self.p, self.admin)
+        self.assertEqual(AuditLog.objects.filter(passport=self.p).count(), 2)
         transition(self.p.pk, self.admin, False)
         self.assertEqual(self.client.get(self.url(self.p)).status_code, 410)
         self.assertNotContains(self.client.get(self.url(self.a)), "Example product")
 
     def test_consent(self):
-        self.person.consent = False
-        self.person.save()
+        revoke_consent(self.person)
         with self.assertRaises(ValidationError):
-            transition(self.a.pk, self.admin, True)
-        self.person.consent = True
-        self.person.save()
-        transition(self.a.pk, self.admin, True)
-        self.person.consent = False
-        self.person.save()
+            approved_publish(self.a, self.admin)
+        grant_consent(self.person, self.admin)
+        approved_publish(self.a, self.admin)
+        revoke_consent(self.person)
         self.assertEqual(self.client.get(self.url(self.a)).status_code, 404)
 
     def test_qr_permissions(self):
-        transition(self.p.pk, self.admin, True)
+        approved_publish(self.p, self.admin)
         url = reverse("qr", args=[self.p.public_id])
         self.assertEqual(self.client.get(url).status_code, 302)
-        self.client.force_login(self.admin)
+        verified_session(self.client, self.admin)
         self.assertEqual(self.client.get(url)["Content-Type"], "image/svg+xml")
 
     def test_invalid_link(self):
@@ -67,10 +66,10 @@ class PassportTests(TestCase):
             self.p.save()
 
     def test_withdrawal_is_terminal(self):
-        transition(self.p.pk, self.admin, True)
+        approved_publish(self.p, self.admin)
         transition(self.p.pk, self.admin, False)
         with self.assertRaises(ValidationError):
-            transition(self.p.pk, self.admin, True)
+            approved_publish(self.p, self.admin)
         self.assertEqual(self.client.get(self.url(self.p)).status_code, 410)
 
     def test_invalid_direct_link_creation_is_rejected(self):
@@ -78,16 +77,15 @@ class PassportTests(TestCase):
             Relationship.objects.create(source=self.person, target=self.product, kind="contains")
 
     def test_directory_does_not_cache_consent_sensitive_records(self):
-        transition(self.a.pk, self.admin, True)
+        approved_publish(self.a, self.admin)
         response = self.client.get(reverse("directory"))
         self.assertContains(response, "Example maker")
         self.assertIn("no-store", response["Cache-Control"])
-        self.person.consent = False
-        self.person.save()
+        revoke_consent(self.person)
         self.assertNotContains(self.client.get(reverse("directory")), "Example maker")
 
     def test_direct_admin_qr_permission_restricted(self):
-        transition(self.p.pk, self.admin, True)
+        approved_publish(self.p, self.admin)
         user = get_user_model().objects.create_user(
             "staff", password="only-test-password", is_staff=True
         )

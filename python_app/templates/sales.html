@@ -1,1 +1,20 @@
-{% extends "base.html" %}{% block content %}<h1>Build trust through provenance.</h1><p>Early access enquiries from brands, producers, farmers, suppliers and institutions are welcome. No payments are accepted yet.</p><p>Contact Sai Masavarapu with your organisation, category and estimated passport volume.</p><a class="button" href="mailto:origin@artisanatlas.in?subject=Sales%20enquiry">Email sales</a>{% endblock %}
+{% extends "base.html" %}
+{% block content %}
+<section class="intro">
+  <p class="eyebrow">Sales &amp; partnerships</p>
+  <h1>Build trust through provenance.</h1>
+  <p class="lead">Connect products with their makers, ingredients, materials and origins across industries.</p>
+  <p class="notice">Early access enquiries are welcome. Paid onboarding and payments are not available yet.</p>
+</section>
+<div class="grid">
+  <article><h2>Brands &amp; retailers</h2><p>Discuss your product catalogue, batch volumes and provenance requirements.</p><a class="text-link" href="mailto:origin@artisanatlas.in?subject=Artisan%20Atlas%20sales%20enquiry">Sales enquiries</a></article>
+  <article><h2>Artisans &amp; farmers</h2><p>Sponsored individual access is planned for eligible independent producers.</p><p><a href="mailto:origin@artisanatlas.in?subject=Artisan%20Atlas%20artisan%20onboarding">Artisan onboarding</a><br><a href="mailto:origin@artisanatlas.in?subject=Artisan%20Atlas%20farmer%20onboarding">Farmer onboarding</a></p></article>
+  <article><h2>Suppliers &amp; institutions</h2><p>Discuss sourcing relationships, collectives, larger deployments and heritage partnerships.</p><p><a href="mailto:origin@artisanatlas.in?subject=Artisan%20Atlas%20enterprise%20quotation">Enterprise quotations</a><br><a href="mailto:origin@artisanatlas.in?subject=Artisan%20Atlas%20institutional%20partnership">Institutional partnerships</a></p></article>
+</div>
+<section class="mission-panel">
+  <h2>Contact sales</h2>
+  <p><strong>Sai Masavarapu</strong><br><a href="mailto:origin@artisanatlas.in">origin@artisanatlas.in</a></p>
+  <p>Include your organisation, product category, approximate passport volume and requirements. Do not send confidential evidence or personal identity documents.</p>
+  <div class="actions"><a class="button" href="mailto:origin@artisanatlas.in?subject=Artisan%20Atlas%20sales%20enquiry">Email sales</a><a class="text-link" href="{% url 'info' 'pricing' %}">View pricing</a></div>
+</section>
+{% endblock %}

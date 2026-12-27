@@ -1,1 +1,10 @@
-{% extends "base.html" %}{% block content %}<h1>Passport withdrawn</h1><p>This identifier is no longer associated with a public record. Contact Artisan Atlas for assistance.</p>{% endblock %}
+{% extends "base.html" %}
+{% block title %}Passport withdrawn | Artisan Atlas{% endblock %}
+{% block content %}
+<section class="intro">
+  <p class="eyebrow">Status notice</p>
+  <h1>Passport withdrawn.</h1>
+  <p class="lead">This identifier is no longer associated with a public record. Details have been withheld.</p>
+  <div class="actions"><a class="button" href="{% url 'trace' %}">Trace another passport</a><a class="text-link" href="{% url 'info' 'contact' %}">Contact Artisan Atlas</a></div>
+</section>
+{% endblock %}

@@ -1,1 +1,66 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{% block title %}Artisan Atlas{% endblock %}</title>{% load static %}<link rel="stylesheet" href="{% static 'atlas/site.css' %}"></head><body><header><a class="brand" href="/">ARTISAN ATLAS<small>TRACE · DISCOVER · PRESERVE</small></a><nav aria-label="Main"><a href="/trace/">Trace</a><a href="/atlas/">Explore</a><a href="/impact/">Impact</a><a href="/pricing/">Pricing</a><a href="/sales/">Sales</a><a href="/contact/">Contact</a></nav></header><main>{% block content %}{% endblock %}</main><footer>Artisan Atlas · Know your product. Know its story.<p><a href="/privacy/">Privacy</a> · <a href="/verification/">Verification</a> · <a href="mailto:origin@artisanatlas.in">origin@artisanatlas.in</a></p></footer></body></html>
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#203E32">
+  <title>{% block title %}{% if page_title %}{{ page_title }} | {% endif %}Artisan Atlas{% endblock %}</title>
+  <meta name="description" content="{% block description %}{{ meta_description|default:'Discover the people, materials and places behind the products you use.' }}{% endblock %}">
+  {% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
+  {% if noindex %}<meta name="robots" content="noindex,follow">{% endif %}
+  <link rel="stylesheet" href="{% static 'atlas/site.css' %}">
+  <link rel="icon" href="{% url 'bimi' %}" type="image/svg+xml">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="{% url 'home' %}">
+        <span>ARTISAN <span class="brand-accent">ATLAS</span></span>
+        <small>TRACE · DISCOVER · PRESERVE</small>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="{% url 'trace' %}">Trace</a>
+        <a href="{% url 'directory' %}">Explore</a>
+        <a href="{% url 'categories' %}">Categories</a>
+        <a href="{% url 'info' 'about' %}">About</a>
+        <a href="{% url 'info' 'impact' %}">Impact</a>
+        <a href="{% url 'info' 'pricing' %}">Pricing</a>
+        <a href="{% url 'info' 'contact' %}">Contact</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main-content" class="wrap" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>
+        <a class="brand" href="{% url 'home' %}">ARTISAN ATLAS<small>TRACE · DISCOVER · PRESERVE</small></a>
+        <p>Know your product. Know its story.</p>
+        <a href="mailto:origin@artisanatlas.in">origin@artisanatlas.in</a>
+      </div>
+      <nav aria-label="Explore the atlas">
+        <h2>Discover</h2>
+        <a href="{% url 'directory_products' %}">Products</a>
+        <a href="{% url 'directory_artisans' %}">Artisans</a>
+        <a href="{% url 'directory_farmers' %}">Farmers</a>
+        <a href="{% url 'directory_materials' %}">Materials</a>
+        <a href="{% url 'directory_suppliers' %}">Suppliers</a>
+        <a href="{% url 'directory_villages' %}">Villages</a>
+        <a href="{% url 'directory_crafts' %}">Crafts &amp; heritage</a>
+        <a href="{% url 'directory_gi' %}">GI references</a>
+      </nav>
+      <nav aria-label="Company and policies">
+        <h2>Artisan Atlas</h2>
+        <a href="{% url 'info' 'sales' %}">Sales &amp; partnerships</a>
+        <a href="{% url 'info' 'contact' %}">Contact</a>
+        <a href="{% url 'info' 'privacy' %}">Privacy &amp; consent</a>
+        <a href="{% url 'info' 'terms' %}">Terms</a>
+        <a href="{% url 'info' 'verification' %}">Verification methodology</a>
+      </nav>
+    </div>
+    <div class="wrap footer-note"><p>India-focused · Community-first · Early access</p></div>
+  </footer>
+</body>
+</html>

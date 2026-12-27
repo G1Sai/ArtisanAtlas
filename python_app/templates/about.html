@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="intro">
+  <p class="eyebrow">About Artisan Atlas</p>
+  <h1>Know your product. Know its story.</h1>
+  <p class="lead">Artisan Atlas connects product passports with the people, ingredients, materials, places and traditions behind them.</p>
+</section>
+<div class="grid">
+  <article><h2>Trace.</h2><p>Follow documented provenance from a product to its materials and contributors, and discover related products from the source.</p></article>
+  <article><h2>Discover.</h2><p>Explore public records across agriculture, food, textiles, pottery, woodcraft, jewellery and other categories. Public browsing is free.</p></article>
+  <article><h2>Preserve.</h2><p>Support artisan visibility, consent-led documentation and the preservation of living craftsmanship across generations.</p></article>
+</div>
+<section class="mission-panel">
+  <h2>A record is not a certificate.</h2>
+  <p>Artisan Atlas distinguishes documentation from reviewed claims and their scope. It does not certify the authenticity of every product, nor does a QR code establish physical origin.</p>
+  <a class="text-link" href="{% url 'info' 'verification' %}">Read our verification methodology</a>
+</section>
+{% endblock %}

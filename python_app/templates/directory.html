@@ -1,1 +1,69 @@
-{% extends "base.html" %}{% block title %}Explore | Artisan Atlas{% endblock %}{% block content %}<h1>Explore the atlas</h1><form method="get"><label>Search by name or passport ID <input name="q" value="{{ term }}"></label><label>Entity type <select name="kind"><option value="">All</option>{% for k,v in kinds %}<option value="{{ k }}" {% if request.GET.kind == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label><label>Category <select name="category"><option value="">All</option>{% for k,v in categories %}<option value="{{ k }}" {% if request.GET.category == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label><button>Search</button></form><section class="grid">{% for p in records %}<article><p class="eyebrow">{{ p.entity.get_kind_display }}</p><h2><a href="{% url 'passport' p.public_id %}">{{ p.entity.name }}</a></h2><small>{{ p.public_id }}</small></article>{% empty %}<p>No matching public passports.</p>{% endfor %}</section>{% endblock %}
+{% extends "base.html" %}
+{% block content %}
+<section class="intro">
+  <p class="eyebrow">People · places · products</p>
+  <h1>{{ page_title|default:"Explore the atlas" }}</h1>
+  <p class="lead">{{ meta_description }}</p>
+</section>
+<nav class="directory-nav" aria-label="Public directory categories">
+  <a href="{% url 'directory' %}">All records</a>
+  {% for slug, title, description, kind in directory_links %}
+  <a href="/{{ slug }}/">{{ title }}</a>
+  {% endfor %}
+  <a href="{% url 'categories' %}">Product categories</a>
+</nav>
+<section class="panel filter-panel" aria-label="Search and filter public records">
+  <form method="get" class="filter-form">
+    <div class="field">
+      <label for="search-q">Search by name or passport ID</label>
+      <input id="search-q" name="q" maxlength="150" value="{{ term }}">
+    </div>
+    {% if not fixed_kind %}
+    <div class="field">
+      <label for="search-kind">Entity type</label>
+      <select id="search-kind" name="kind">
+        <option value="">All types</option>
+        {% for code,label in kinds %}<option value="{{ code }}"{% if selected_kind == code %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    {% if not fixed_category %}
+    <div class="field">
+      <label for="search-category">Product category</label>
+      <select id="search-category" name="category">
+        <option value="">All categories</option>
+        {% for category in categories %}<option value="{{ category.slug }}"{% if selected_category == category.slug %} selected{% endif %}>{{ category.name }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <button type="submit">Search</button>
+  </form>
+</section>
+<section class="section" aria-label="Matching public passports">
+  {% if records %}
+  <p class="muted">{{ pagination.paginator.count }} matching record{{ pagination.paginator.count|pluralize }}</p>
+  <div class="grid">
+    {% for p in records %}
+    <article>
+      <p class="eyebrow">{{ p.entity.get_kind_display }}</p>
+      <h2 class="record-title"><a href="{% url 'passport' p.public_id %}">{{ p.entity.name }}</a></h2>
+      <p class="identifier">{{ p.public_id }}</p>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <h2>No matching public passports.</h2>
+    <p>Adjust your filters or come back as more records are published.</p>
+    <a class="text-link" href="{% url 'directory' %}">Explore all public records</a>
+  </div>
+  {% endif %}
+  {% if pagination.has_other_pages %}
+  <nav class="pagination" aria-label="Search results pages">
+    {% if pagination.has_previous %}<a class="button button-secondary" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ pagination.previous_page_number }}">Previous</a>{% endif %}
+    <span aria-current="page">Page {{ pagination.number }} of {{ pagination.paginator.num_pages }}</span>
+    {% if pagination.has_next %}<a class="button button-secondary" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ pagination.next_page_number }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}
