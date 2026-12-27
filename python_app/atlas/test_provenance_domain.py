@@ -347,3 +347,20 @@ class ProvenanceDomainTests(TestCase):
             Relationship.objects.bulk_create(
                 [Relationship(source=first, target=second, kind="derived_from")]
             )
+
+    def test_public_production_event_navigation_both_directions(self):
+        a, b = self.batch("upstream batch"), self.batch("downstream batch")
+        p_a, p_b = self.published(a), self.published(b)
+        event = self.event()
+        EventInput.objects.create(event=event, batch=a, quantity=10, unit="kg")
+        EventOutput.objects.create(event=event, batch=b, quantity=10, unit="kg")
+        event.status = event.Status.RECORDED
+        event.save()
+        self.assertNotContains(self.client.get(f"/p/{p_a.public_id}/"), "downstream batch")
+        event.published = True
+        event.save()
+        self.assertContains(self.client.get(f"/p/{p_a.public_id}/"), "downstream batch")
+        self.assertContains(self.client.get(f"/p/{p_b.public_id}/"), "upstream batch")
+        b.publication_allowed = False
+        b.save()
+        self.assertNotContains(self.client.get(f"/p/{p_a.public_id}/"), "downstream batch")

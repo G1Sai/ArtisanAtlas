@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><title>Artisan Atlas | Founder setup</title>
+<style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:1rem;color:#203e32;background:#f7f1e5}label{display:block;font-weight:600}input{max-width:100%;padding:.5rem;margin:.2rem 0}button{background:#203e32;color:white;padding:.7rem;border:0;border-radius:.25rem}.errorlist{color:#922}</style></head>
+<body><main><h1>Private founder setup</h1><p>Use the one-time setup token from your securely managed host configuration. Do not share it.</p>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<form method="post" action="{% url 'atlas-bootstrap-start' %}">{% csrf_token %}{{ form.as_p }}<button type="submit">Begin authenticator enrollment</button></form>
+</main></body></html>

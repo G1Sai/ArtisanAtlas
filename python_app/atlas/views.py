@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
-from .models import RELATIONS, AttributeValue, Claim, Passport, Relationship
+from .models import RELATIONS, AttributeValue, Claim, Kind, Passport, Relationship, batch_ancestry
 
 
 def visible():
@@ -50,6 +50,26 @@ def passport(request, public_id):
                 edge.unit,
             )
         )
+    # Also navigate recorded, explicitly published input/output ancestry;
+    # no duplicate relationship rows or inferred exact origin.
+    if p.entity.kind in (Kind.MATERIAL_BATCH, Kind.PRODUCT_BATCH):
+        linked_ids = {entity.pk for _, entity, _, _, _ in links}
+        for downstream, label in [
+            (False, "Recorded upstream batch"),
+            (True, "Recorded downstream batch"),
+        ]:
+            neighbors = batch_ancestry(p.entity, reverse=downstream, public_only=True)
+            for entity in neighbors.exclude(pk__in=linked_ids).select_related("passport")[:100]:
+                links.append(
+                    (
+                        label,
+                        entity,
+                        "Recorded batch provenance; physical origin may not be exact.",
+                        None,
+                        "",
+                    )
+                )
+                linked_ids.add(entity.pk)
     attributes = (
         AttributeValue.objects.publicly_visible()
         .filter(entity=p.entity)

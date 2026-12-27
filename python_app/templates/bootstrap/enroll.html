@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><title>Artisan Atlas | Authenticator enrollment</title>
+<style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:1rem;color:#203e32;background:#f7f1e5}label{display:block;font-weight:600}input{max-width:100%;padding:.5rem}button{background:#203e32;color:white;padding:.7rem;border:0;border-radius:.25rem}code{overflow-wrap:anywhere;font-size:1.1rem}.errorlist{color:#922}</style></head>
+<body><main><h1>Enroll your authenticator</h1>
+{% if enrollment_key %}<p>In your authenticator app, add a new time-based account named Artisan Atlas. Manually enter the secret below. The settings are six digits, SHA-1, 30-second period. Do not share this key.</p><p><code>{{ enrollment_key }}</code></p>{% else %}<p>Use the key already added to your authenticator. If you lost it, <a href="{% url 'atlas-bootstrap-start' %}">restart setup</a>.</p>{% endif %}
+<p>Enter the current authenticator code within ten minutes to activate your account. No account has been created yet.</p>
+<form method="post" action="{% url 'atlas-bootstrap-confirm' %}">{% csrf_token %}{{ form.as_p }}<button type="submit">Verify and activate</button></form>
+</main></body></html>

@@ -12,3 +12,10 @@ This is for a separate owner-authorized Render Free service and Neon Free Postgr
 Render Free does not provide a paid pre-deploy command; the isolated one-instance stage applies existing migrations before serving. Never use this as authorization to migrate the existing D1 database. Render's [Blueprint reference](https://render.com/docs/blueprint-spec) specifies free plan, rootDir, autoDeployTrigger and environment configuration; review plan and billing screen before provisioning. A local passing test run is not a live deployment.
 
 **Current state:** staging provider sign-in and credentials required. CI and actual hosted deployment must be verified before production-ready claim. Free cold-start reliability limitations remain as described in ADR-0001.
+
+## Secure first founder account (only on isolated staging)
+
+The application has an optional one-time HTTPS activation route, disabled by default. After CI passes and the fresh PostgreSQL stage is confirmed, temporarily configure managed `ATLAS_BOOTSTRAP_ENABLED=1` and an independently generated, 43–128 character URL-safe setup token with at least 256 bits of entropy. The owner should generate and keep the token privately in their password manager/secret store, or use a secure hosting-dashboard-generated secret. Do not put the token in Git, a URL, email, ordinary chat, or logs. This is an activation secret, not the founder's password.
+
+The founder opens `/admin-setup/` on the verified HTTPS staging hostname, enters the token, chooses their own username, email and strong password, enrolls the server-generated TOTP key in their authenticator and enters a fresh six-digit code. No user exists until TOTP confirmation succeeds. The owner then signs in at `/admin/` with password plus a new TOTP code. The activation endpoint closes when any superuser exists; immediately remove the setup token and disable activation in the hosting dashboard. Establish an owner-only audited recovery procedure and backup before real use. The route fails closed on SQLite or insecure transport. Rehearse this with synthetic credentials only in CI/staging; never use a default password.
+

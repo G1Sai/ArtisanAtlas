@@ -178,3 +178,8 @@ AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
 AXES_SENSITIVE_PARAMETERS = ["password", "otp_token", "otp_device"]
 # Group provisioning stays fail-closed until object/field gates have passed review.
 ATLAS_ROLE_POLICY_ENFORCED = os.environ.get("ATLAS_ROLE_POLICY_ENFORCED") == "1"
+
+# One-time founder activation; disabled unless an independently managed token is
+# provided. Never set this token in Git or expose it in logs/URLs.
+ATLAS_BOOTSTRAP_ENABLED = os.environ.get("ATLAS_BOOTSTRAP_ENABLED") == "1"
+ATLAS_BOOTSTRAP_TOKEN = os.environ.get("ATLAS_BOOTSTRAP_TOKEN", "")
