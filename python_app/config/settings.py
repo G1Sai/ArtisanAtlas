@@ -1,3 +1,6 @@
+import base64
+import binascii
+import hashlib
 import os
 from datetime import timedelta
 from pathlib import Path
@@ -13,6 +16,16 @@ if ATLAS_STAGING and (not STAGING_HOST.endswith(".onrender.com") or "/" in STAGI
     raise ImproperlyConfigured("Render staging requires its assigned onrender.com hostname")
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
+# Render generates a persistent 256-bit base64 secret (44 characters).
+# Derive a domain-separated 64-character Django key without reducing entropy.
+if not SECRET_KEY and ATLAS_STAGING:
+    seed = os.environ.get("ATLAS_STAGING_SECRET_SEED", "")
+    try:
+        raw_seed = base64.b64decode(seed, validate=True)
+    except (binascii.Error, ValueError):
+        raw_seed = b""
+    if len(raw_seed) == 32 and len(set(raw_seed)) >= 16:
+        SECRET_KEY = hashlib.sha256(b"artisan-atlas-staging:django-key:v1:" + raw_seed).hexdigest()
 if not SECRET_KEY:
     if not DEBUG:
         raise ImproperlyConfigured("DJANGO_SECRET_KEY is required")
@@ -77,6 +90,7 @@ INSTALLED_APPS = [
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "atlas.evidence_middleware.EvidenceRequestMiddleware",
     "atlas.middleware.StagingNoIndexMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -183,3 +197,13 @@ ATLAS_ROLE_POLICY_ENFORCED = os.environ.get("ATLAS_ROLE_POLICY_ENFORCED") == "1"
 # provided. Never set this token in Git or expose it in logs/URLs.
 ATLAS_BOOTSTRAP_ENABLED = os.environ.get("ATLAS_BOOTSTRAP_ENABLED") == "1"
 ATLAS_BOOTSTRAP_TOKEN = os.environ.get("ATLAS_BOOTSTRAP_TOKEN", "")
+
+# Evidence endpoints remain unavailable until a private durable provider is
+# configured and independently verified. The local path is development-only.
+ATLAS_EVIDENCE_ENABLED = os.environ.get("ATLAS_EVIDENCE_ENABLED") == "1"
+ATLAS_EVIDENCE_ALLOW_LOCAL = os.environ.get("ATLAS_EVIDENCE_ALLOW_LOCAL") == "1"
+ATLAS_EVIDENCE_PDF_ENABLED = os.environ.get("ATLAS_EVIDENCE_PDF_ENABLED") == "1"
+ATLAS_EVIDENCE_PRIVATE_BACKEND_VERIFIED = (
+    os.environ.get("ATLAS_EVIDENCE_PRIVATE_BACKEND_VERIFIED") == "1"
+)
+ATLAS_EVIDENCE_LOCAL_ROOT = os.environ.get("ATLAS_EVIDENCE_LOCAL_ROOT", "")

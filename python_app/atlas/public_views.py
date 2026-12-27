@@ -299,7 +299,7 @@ def atlas_css(request):
 @require_safe
 def robots(request):
     content = (
-        "User-agent: *\nDisallow: /admin/\nDisallow: /admin-qr/\n"
+        "User-agent: *\nDisallow: /admin/\nDisallow: /admin-qr/\nDisallow: /admin-setup/\nDisallow: /staff/evidence/\n"
         f"Sitemap: {canonical(reverse('sitemap'))}\n"
     )
     return HttpResponse(content, content_type="text/plain; charset=utf-8")

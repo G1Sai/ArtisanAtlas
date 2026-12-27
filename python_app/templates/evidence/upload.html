@@ -1,0 +1,15 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+  <main id="evidence-upload">
+    <h1>Upload private evidence</h1>
+    <p>Record: {{ entity.name }}</p>
+    <p>Uploaded supporting records are private and are not a verification or publication approval.</p>
+    <p>Do not upload files you are not authorised to retain. Only UTF-8 plain text and explicitly enabled static PDF files are supported; maximum 5 MiB.</p>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Store private evidence</button>
+    </form>
+    <p><a href="{% url 'admin:atlas_entity_change' entity.pk %}">Return to record</a></p>
+  </main>
+{% endblock %}

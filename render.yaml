@@ -7,9 +7,9 @@ services:
     plan: free
     branch: python-rebuild
     rootDir: python_app
-    autoDeployTrigger: off
+    autoDeployTrigger: "off"
     buildCommand: "python -m pip install -r requirements.txt && python manage.py collectstatic --noinput"
-    startCommand: "python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 60"
+    startCommand: "python manage.py migrate --noinput && python manage.py configure_atlas_roles --apply && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 60"
     healthCheckPath: /
     envVars:
       - key: PYTHON_VERSION
@@ -18,9 +18,11 @@ services:
         value: "0"
       - key: ATLAS_STAGING
         value: "1"
+      - key: ATLAS_ROLE_POLICY_ENFORCED
+        value: "1"
       - key: TRUST_PROXY_HTTPS
         value: "1"
-      - key: DJANGO_SECRET_KEY
+      - key: ATLAS_STAGING_SECRET_SEED
         generateValue: true
       - key: POSTGRES_HOST
         sync: false

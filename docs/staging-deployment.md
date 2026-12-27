@@ -19,3 +19,7 @@ The application has an optional one-time HTTPS activation route, disabled by def
 
 The founder opens `/admin-setup/` on the verified HTTPS staging hostname, enters the token, chooses their own username, email and strong password, enrolls the server-generated TOTP key in their authenticator and enters a fresh six-digit code. No user exists until TOTP confirmation succeeds. The owner then signs in at `/admin/` with password plus a new TOTP code. The activation endpoint closes when any superuser exists; immediately remove the setup token and disable activation in the hosting dashboard. Establish an owner-only audited recovery procedure and backup before real use. The route fails closed on SQLite or insecure transport. Rehearse this with synthetic credentials only in CI/staging; never use a default password.
 
+
+Role setup: local execution of `configure_atlas_roles --apply` succeeded against an isolated database, creating/reconciling the five operational groups without assigning any user or creating credentials. The staging service applies the reviewed role matrix after committed migrations. The founder assigns individuals to the minimum required group(s); no future business role until tenant isolation is tested.
+
+The Blueprint's `ATLAS_STAGING_SECRET_SEED` uses Render's generated 256-bit base64 value; Django derives a domain-separated high-entropy signing key. The exact staging configuration was tested with a synthetic seed and passed production-settings validation; no real secret was committed.

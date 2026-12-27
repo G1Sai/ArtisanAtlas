@@ -1,6 +1,7 @@
 """Permission-aware operational admin; public changes use guarded workflows."""
 
 from django import forms
+from django.conf import settings
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -132,7 +133,17 @@ class EntityAdmin(EntityDraftAdmin):
             fields.extend(("consent_required", "publication_allowed"))
         if obj:
             fields.append("kind")
+            if settings.ATLAS_EVIDENCE_ENABLED and all(
+                permitted(request, p) for p in ("add_evidencedocument", "view_entity")
+            ):
+                fields.append("upload_private_evidence")
         return fields
+
+    @admin.display(description="Private evidence")
+    def upload_private_evidence(self, obj):
+        return format_html(
+            '<a href="{}">Upload supporting evidence</a>', reverse("evidence_upload", args=[obj.pk])
+        )
 
 
 class CatalogForm(forms.ModelForm):
@@ -634,6 +645,21 @@ class EvidenceAdmin(ReadonlyHistoryAdmin):
     list_display = ("entity", "display_name", "content_type", "size_bytes", "created_at")
     list_filter = ("content_type",)
     search_fields = ("entity__name", "display_name")
+
+    def get_list_display(self, request):
+        fields = super().get_list_display(request)
+        if settings.ATLAS_EVIDENCE_ENABLED and all(
+            permitted(request, p)
+            for p in ("view_evidencedocument", "view_private_evidence", "view_entity")
+        ):
+            return (*fields, "download_private_evidence")
+        return fields
+
+    @admin.display(description="Private document")
+    def download_private_evidence(self, obj):
+        return format_html(
+            '<a href="{}">Download attachment</a>', reverse("evidence_download", args=[obj.pk])
+        )
 
     def has_module_permission(self, request):
         return permitted(request, "view_private_evidence")
