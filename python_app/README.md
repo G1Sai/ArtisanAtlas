@@ -1,24 +1,57 @@
-# Artisan Atlas Python MVP (development branch)
-A conventional Django 5.2 application. Existing main-branch Workers site remains untouched. This version is NOT configured for Python Workers/D1: native PostgreSQL drivers, Django database and transaction semantics must be validated or adapted before a Workers deployment. A managed Python host or Cloudflare container is the conventional alternative; no paid hosting has been provisioned.
+# Artisan Atlas Django development
 
-## Run locally
-From python_app, with Python 3.12:
+Conventional Django 5.2 monolith. Work on `python-rebuild`; existing
+Cloudflare Worker/D1 website on `main` remains untouched. See
+[development tracker](../docs/development-tracker.md) and
+[baseline audit](../docs/python-baseline-audit.md). Do not infer Cloudflare
+Python Workers compatibility from the presence of Django source.
+
+## Local development (Python 3.12)
+
+From `python_app/`:
+
 ```sh
 python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt
 export DJANGO_DEBUG=1
-python manage.py makemigrations atlas
-python manage.py migrate
-python manage.py createsuperuser
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py migrate --noinput
+python manage.py collectstatic --noinput
 python manage.py test
+ruff check
+pip-audit -r requirements.txt
+python manage.py createsuperuser
 python manage.py runserver
 ```
-Windows PowerShell: activate with .venv\\Scripts\\Activate.ps1 and use $env:DJANGO_DEBUG="1".
-Visit http://127.0.0.1:8000/admin/. Create entities, record consent for people, create a draft Passport for each, create typed published relationships, then use the Passport list action Issue selected passports. Download SVG QR through its admin link. Local QR URLs resolve to localhost; use a reachable staging origin for phone tests.
 
-## Production preparation
-Generate and commit initial migration after executing makemigrations; review it before deploying. Set DJANGO_SECRET_KEY, DJANGO_ALLOWED_HOSTS, PUBLIC_ORIGIN, POSTGRES_HOST, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD and configure TLS. Run migrate and collectstatic --noinput as release steps. Configure trusted proxy headers only behind a controlled proxy. Add MFA, rate limiting, backups, evidence storage and consent audit history before real data onboarding. Do not connect or overwrite existing D1. Export and map legacy records and identifiers before cutover; preserve BIMI asset and legacy routes. No production deploy or migration executed.
+Use interactive `createsuperuser` for a local account; never commit or
+reuse a password. On Windows PowerShell activate with
+`.venv\\Scripts\\Activate.ps1` and use `$env:DJANGO_DEBUG="1"`.
+Visit http://127.0.0.1:8000/admin/. Create local draft entities, consent
+for people, draft passports, typed published relationships, then choose
+the issue action from Passport admin. SVG QR generation requires staff
+and passport viewing permission. No production readiness is implied.
 
-## Scope
-Admin CRUD, issue/withdraw, public passport lookup, typed bidirectional links, public claim labels, SVG QR, existing commercial terms. Not implemented: document upload, consent evidence history, true verification workflows, category schema editor, production transformation events, customer tenancy, payments, batch QR export, automated legacy migration. No sample real records.
+The initial Django migration is committed. If models change, generate,
+review and commit a new incremental migration. Do not generate migrations
+in production; use checked-in migrations only.
+
+## Conventional production configuration (not deployed)
+
+Required: `DJANGO_DEBUG=0` (default), a strong managed `DJANGO_SECRET_KEY`,
+explicit comma-separated `DJANGO_ALLOWED_HOSTS`, `PUBLIC_ORIGIN` with HTTPS
+and an allowed hostname, `POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER`,
+`POSTGRES_PASSWORD`. PostgreSQL TLS required; set `POSTGRES_SSLMODE=verify-full`
+and configure trusted CA for production when available. No local SQLite in
+production. `TRUST_PROXY_HTTPS=1` only when a trusted TLS proxy overwrites
+the forwarded protocol header. Domain-wide HSTS policy opt-in
+(`DJANGO_HSTS_SUBDOMAINS`, `DJANGO_HSTS_PRELOAD`) requires review, not silent activation.
+Run `python manage.py check --deploy` and `python scripts/check_production.py`
+with production-shaped configuration before staging, and `collectstatic`
+as a release step. Initial deployment must not target the production D1 DB.
+
+No staging environment, production data migration, TLS proxy, backup/restore,
+MFA, private evidence storage, or real onboarding has been verified by these
+baseline changes. See the tracker before deployment.

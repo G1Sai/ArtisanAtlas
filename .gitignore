@@ -1,0 +1,17 @@
+# Local configuration, data and credentials
+.env
+.env.*
+!.env.example
+*.sqlite3
+*.sqlite3-*
+*.db
+*.pem
+*.key
+.venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.coverage
+.staticfiles/
+staticfiles/
+.private_media/

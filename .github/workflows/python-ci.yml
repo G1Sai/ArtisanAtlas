@@ -1,0 +1,94 @@
+name: Python application CI
+on:
+  push:
+    branches: [python-rebuild]
+  pull_request:
+    branches: [python-rebuild, main]
+    paths:
+      - 'python_app/**'
+      - '.github/workflows/python-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: python-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  django:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: python_app
+    env:
+      DJANGO_DEBUG: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: 'python_app/requirements*.txt'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pip check
+      - run: ruff check
+      - run: python manage.py check
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py migrate --noinput
+      - run: python manage.py collectstatic --noinput
+      - run: python manage.py test
+      - run: pip-audit -r requirements.txt
+      - name: Validate production settings and static assets
+        env:
+          DJANGO_DEBUG: '0'
+          DJANGO_ALLOWED_HOSTS: artisanatlas.in
+          PUBLIC_ORIGIN: https://artisanatlas.in
+          POSTGRES_HOST: localhost
+          POSTGRES_DB: ci-validation
+          POSTGRES_USER: ci-validation
+        run: |
+          export DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')"
+          export POSTGRES_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(24))')"
+          python manage.py check --deploy
+          python scripts/check_production.py
+          python manage.py collectstatic --noinput
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: python_app
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-local-only
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U ci -d ci"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DJANGO_DEBUG: '1'
+      POSTGRES_HOST: localhost
+      POSTGRES_DB: ci
+      POSTGRES_USER: ci
+      POSTGRES_PASSWORD: ci-local-only
+      POSTGRES_SSLMODE: disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: 'python_app/requirements.txt'
+      - run: python -m pip install -r requirements.txt
+      - run: python manage.py check
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py migrate --noinput
+      - run: python manage.py collectstatic --noinput
+      - run: python manage.py test

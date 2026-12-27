@@ -1,6 +1,9 @@
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
+
 from django.core.exceptions import ImproperlyConfigured
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
@@ -8,27 +11,121 @@ if not SECRET_KEY:
     if not DEBUG:
         raise ImproperlyConfigured("DJANGO_SECRET_KEY is required")
     SECRET_KEY = "local-development-only-not-for-production"
-ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
-PUBLIC_ORIGIN = os.environ.get("PUBLIC_ORIGIN", "http://127.0.0.1:8000" if DEBUG else "https://artisanatlas.in").rstrip("/")
-if not DEBUG and not PUBLIC_ORIGIN.startswith("https://"):
-    raise ImproperlyConfigured("Production PUBLIC_ORIGIN must use HTTPS")
-INSTALLED_APPS = ["django.contrib.admin","django.contrib.auth","django.contrib.contenttypes","django.contrib.sessions","django.contrib.messages","django.contrib.staticfiles","atlas"]
-MIDDLEWARE = ["django.middleware.security.SecurityMiddleware","whitenoise.middleware.WhiteNoiseMiddleware","django.contrib.sessions.middleware.SessionMiddleware","django.middleware.common.CommonMiddleware","django.middleware.csrf.CsrfViewMiddleware","django.contrib.auth.middleware.AuthenticationMiddleware","django.contrib.messages.middleware.MessageMiddleware","django.middleware.clickjacking.XFrameOptionsMiddleware"]
+if not DEBUG and (
+    len(SECRET_KEY) < 50 or len(set(SECRET_KEY)) < 5 or SECRET_KEY.startswith("django-insecure-")
+):
+    raise ImproperlyConfigured("Production DJANGO_SECRET_KEY must be a strong managed secret")
+ALLOWED_HOSTS = [
+    host.strip().lower()
+    for host in os.environ.get(
+        "DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1" if DEBUG else ""
+    ).split(",")
+    if host.strip()
+]
+if not DEBUG and (
+    not ALLOWED_HOSTS
+    or any(
+        "*" in host or host.startswith(".") or "/" in host or ":" in host or " " in host
+        for host in ALLOWED_HOSTS
+    )
+):
+    raise ImproperlyConfigured("Explicit production DJANGO_ALLOWED_HOSTS required")
+PUBLIC_ORIGIN = os.environ.get(
+    "PUBLIC_ORIGIN", "http://127.0.0.1:8000" if DEBUG else "https://artisanatlas.in"
+).rstrip("/")
+origin = urlsplit(PUBLIC_ORIGIN)
+if (
+    origin.scheme not in ("http", "https")
+    or not origin.hostname
+    or origin.username
+    or origin.password
+    or origin.path
+    or origin.query
+    or origin.fragment
+):
+    raise ImproperlyConfigured(
+        "PUBLIC_ORIGIN must be an origin, without path, credentials, query or fragment"
+    )
+if not DEBUG and (origin.scheme != "https" or origin.hostname not in ALLOWED_HOSTS):
+    raise ImproperlyConfigured(
+        "Production PUBLIC_ORIGIN must use HTTPS and an explicitly allowed hostname"
+    )
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "atlas",
+]
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
 ROOT_URLCONF = "config.urls"
-TEMPLATES = [{"BACKEND":"django.template.backends.django.DjangoTemplates","DIRS":[BASE_DIR/"templates"],"APP_DIRS":True,"OPTIONS":{"context_processors":["django.template.context_processors.request","django.contrib.auth.context_processors.auth","django.contrib.messages.context_processors.messages"]}}]
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ]
+        },
+    }
+]
 WSGI_APPLICATION = "config.wsgi.application"
 if os.environ.get("POSTGRES_HOST"):
-    DATABASES = {"default":{"ENGINE":"django.db.backends.postgresql","NAME":os.environ["POSTGRES_DB"],"USER":os.environ["POSTGRES_USER"],"PASSWORD":os.environ["POSTGRES_PASSWORD"],"HOST":os.environ["POSTGRES_HOST"],"PORT":os.environ.get("POSTGRES_PORT","5432"),"OPTIONS":{"sslmode":os.environ.get("POSTGRES_SSLMODE","require")}}}
+    required = ("POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD")
+    missing = [name for name in required if not os.environ.get(name)]
+    if missing:
+        raise ImproperlyConfigured("Missing PostgreSQL configuration: " + ", ".join(missing))
+    sslmode = os.environ.get("POSTGRES_SSLMODE", "require")
+    if not DEBUG and sslmode not in ("require", "verify-ca", "verify-full"):
+        raise ImproperlyConfigured("Production PostgreSQL must use TLS")
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.environ["POSTGRES_DB"],
+            "USER": os.environ["POSTGRES_USER"],
+            "PASSWORD": os.environ["POSTGRES_PASSWORD"],
+            "HOST": os.environ["POSTGRES_HOST"],
+            "PORT": os.environ.get("POSTGRES_PORT", "5432"),
+            "OPTIONS": {"sslmode": sslmode},
+        }
+    }
 elif DEBUG:
-    DATABASES = {"default":{"ENGINE":"django.db.backends.sqlite3","NAME":BASE_DIR/"db.sqlite3"}}
+    DATABASES = {
+        "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}
+    }
 else:
-    raise ImproperlyConfigured("Configure PostgreSQL for production; local SQLite is development only")
-AUTH_PASSWORD_VALIDATORS = [{"NAME":"django.contrib.auth.password_validation."+n} for n in ["UserAttributeSimilarityValidator","MinimumLengthValidator","CommonPasswordValidator","NumericPasswordValidator"]]
+    raise ImproperlyConfigured(
+        "Configure PostgreSQL for production; local SQLite is development only"
+    )
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation." + n}
+    for n in [
+        "UserAttributeSimilarityValidator",
+        "MinimumLengthValidator",
+        "CommonPasswordValidator",
+        "NumericPasswordValidator",
+    ]
+]
 LANGUAGE_CODE = "en-in"
 TIME_ZONE = "Asia/Kolkata"
 USE_TZ = True
 STATIC_URL = "/static/"
-STATIC_ROOT = BASE_DIR/"staticfiles"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
 SECURE_SSL_REDIRECT = not DEBUG
@@ -37,4 +134,16 @@ SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 X_FRAME_OPTIONS = "DENY"
 # Enable only behind a trusted proxy that overwrites this header.
 if os.environ.get("TRUST_PROXY_HTTPS") == "1":
-    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO","https")
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# HSTS for subdomains and preload are opt-in after independently validating
+# other services and obtaining approval for the long-lived policy.
+SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG and os.environ.get("DJANGO_HSTS_SUBDOMAINS") == "1"
+SECURE_HSTS_PRELOAD = (
+    SECURE_HSTS_INCLUDE_SUBDOMAINS and os.environ.get("DJANGO_HSTS_PRELOAD") == "1"
+)
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = CSRF_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_AGE = 3600
+SESSION_SAVE_EVERY_REQUEST = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
