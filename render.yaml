@@ -24,13 +24,5 @@ services:
         value: "1"
       - key: ATLAS_STAGING_SECRET_SEED
         generateValue: true
-      - key: POSTGRES_HOST
+      - key: DATABASE_URL
         sync: false
-      - key: POSTGRES_DB
-        sync: false
-      - key: POSTGRES_USER
-        sync: false
-      - key: POSTGRES_PASSWORD
-        sync: false
-      - key: POSTGRES_SSLMODE
-        value: require

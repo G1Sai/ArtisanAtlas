@@ -8,6 +8,8 @@ from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 
+from .database import postgres_from_url
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
 ATLAS_STAGING = os.environ.get("ATLAS_STAGING") == "1"
@@ -118,7 +120,13 @@ TEMPLATES = [
     }
 ]
 WSGI_APPLICATION = "config.wsgi.application"
-if os.environ.get("POSTGRES_HOST"):
+if os.environ.get("DATABASE_URL"):
+    if os.environ.get("POSTGRES_HOST"):
+        raise ImproperlyConfigured("Use DATABASE_URL or split POSTGRES configuration, not both")
+    DATABASES = {
+        "default": postgres_from_url(os.environ["DATABASE_URL"], debug=DEBUG, staging=ATLAS_STAGING)
+    }
+elif os.environ.get("POSTGRES_HOST"):
     required = ("POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD")
     missing = [name for name in required if not os.environ.get(name)]
     if missing:
