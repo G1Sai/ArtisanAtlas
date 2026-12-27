@@ -2,7 +2,9 @@
   "name": "artisan-atlas",
   "compatibility_date": "2026-12-17",
   "assets": {
-    "directory": "./public"
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
   },
   "d1_databases": [
     {
@@ -10,5 +12,6 @@
       "database_name": "artisan-atlas-db",
       "database_id": "02f4f67f-7033-47c0-a9c7-e675bb2a8458"
     }
-  ]
+  ],
+  "main": "src/worker.js"
 }
