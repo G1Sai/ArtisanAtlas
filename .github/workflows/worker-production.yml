@@ -1,0 +1,61 @@
+name: Production edge validation and manual deploy
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/**
+      - public/**
+      - tests/**
+      - wrangler.jsonc
+      - .github/workflows/worker-production.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: artisan-atlas-worker-production
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/python-edge.test.mjs
+      - name: Compile without deployment
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: npx --yes wrangler@4.177.0 versions upload --dry-run --config wrangler.jsonc
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check scoped deployment credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo 'Missing scoped Cloudflare API token'; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo 'Missing Cloudflare account ID'; exit 1; }
+      - name: Upload Worker version and activate only the new version
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4.177.0 deployments list --config wrangler.jsonc
+          npx --yes wrangler@4.177.0 versions upload --strict --keep-vars --tag "$GITHUB_SHA" --message "Artisan Atlas verified production edge" --config wrangler.jsonc
+          npx --yes wrangler@4.177.0 versions deploy --version-tag "$GITHUB_SHA" --percentage 100 --yes --message "Artisan Atlas production edge" --config wrangler.jsonc
+          npx --yes wrangler@4.177.0 deployments list --config wrangler.jsonc

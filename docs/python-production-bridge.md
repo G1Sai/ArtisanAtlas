@@ -34,3 +34,15 @@ public directory, production canonical origin, protected admin route,
 BIMI SVG, and no authentication cookies at the public bridge. Record actual
 deployment evidence separately; a passing local test does not prove that
 Cloudflare deployed the commit.
+
+If the existing Worker is not linked to the repository, use the Cloudflare
+dashboard to connect the existing artisan-atlas worker's Builds settings to
+G1Sai/ArtisanAtlas, production branch main. Do not create a replacement Worker.
+Alternatively, use the manual GitHub Actions workflow named Production edge
+validation and manual deploy with an account-owned API token scoped to the
+existing artisan-atlas Worker (Editor), and the matching account ID, stored as
+encrypted repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+Never send these credentials in chat, commit them, or require DNS, D1 write,
+or billing access. The workflow runs the validated Wrangler version upload
+command, then promotes the tagged version, without a triggers deployment or
+D1 migration. It fails without credentials and does not auto-deploy on push.
