@@ -23,3 +23,17 @@ The founder opens `/admin-setup/` on the verified HTTPS staging hostname, enters
 Role setup: local execution of `configure_atlas_roles --apply` succeeded against an isolated database, creating/reconciling the five operational groups without assigning any user or creating credentials. The staging service applies the reviewed role matrix after committed migrations. The founder assigns individuals to the minimum required group(s); no future business role until tenant isolation is tested.
 
 The Blueprint's `ATLAS_STAGING_SECRET_SEED` uses Render's generated 256-bit base64 value; Django derives a domain-separated high-entropy signing key. The exact staging configuration was tested with a synthetic seed and passed production-settings validation; no real secret was committed.
+
+## Card-free Railway fallback
+
+Render's $0 instance creation opened a required temporary $1 card authorization. Do not add payment details without specific approval. The isolated free Neon Singapore project was created successfully (project `artisan-atlas-staging`; one database, no object storage activated). Never reuse real production data.
+
+Railway's documented Free plan has $5 monthly usage, no credit card, and sleeping services; new accounts have a time-limited free trial first. It is suitable for a controlled stage, not a guarantee of reliable always-on public service. Check actual plan/usage before provisioning, enable Serverless and one replica, and never upgrade or attach chargeable resources. Prefer Singapore beside Neon, connect only `G1Sai/ArtisanAtlas` with founder-approved scoped GitHub app permissions, and deploy only `python-rebuild`.
+
+Create an empty service, configure root directory `/python_app`, generate a Railway public staging domain (not a custom domain), set `ATLAS_STAGING=1`, `DJANGO_DEBUG=0`, `TRUST_PROXY_HTTPS=1`, `ATLAS_ROLE_POLICY_ENFORCED=1`, an independently managed `ATLAS_STAGING_SECRET_SEED` and TLS `DATABASE_URL` in private host variables. The app uses the assigned `RAILWAY_PUBLIC_DOMAIN` ending in `.up.railway.app` (or assigned Render hostname ending in `.onrender.com`); other hosts are rejected. Start command:
+
+```sh
+sh -c "python manage.py collectstatic --noinput && python manage.py migrate --noinput && python manage.py configure_atlas_roles --apply && exec gunicorn config.wsgi:application --bind 0.0.0.0:\$PORT --workers 1 --threads 2 --timeout 60"
+```
+
+Use an isolated service; do not add a Railway database or volume when using Neon. Do not log or copy secret values into this file. Verify outbound PostgreSQL access and actual runtime behavior before claiming hosted deployment. [Railway free plan](https://docs.railway.com/pricing/free-plan), [monorepo settings](https://docs.railway.com/deployments/monorepo), [serverless](https://docs.railway.com/deployments/serverless).

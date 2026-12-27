@@ -13,12 +13,19 @@ from .database import postgres_from_url
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
 ATLAS_STAGING = os.environ.get("ATLAS_STAGING") == "1"
-STAGING_HOST = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip().lower()
-if ATLAS_STAGING and (not STAGING_HOST.endswith(".onrender.com") or "/" in STAGING_HOST):
-    raise ImproperlyConfigured("Render staging requires its assigned onrender.com hostname")
+RENDER_HOST = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip().lower()
+RAILWAY_HOST = os.environ.get("RAILWAY_PUBLIC_DOMAIN", "").strip().lower()
+STAGING_HOST = RENDER_HOST or RAILWAY_HOST
+if ATLAS_STAGING:
+    if RENDER_HOST and RAILWAY_HOST:
+        raise ImproperlyConfigured("Choose only one staging hosting provider")
+    suffix = ".onrender.com" if RENDER_HOST else ".up.railway.app"
+    if not STAGING_HOST.endswith(suffix) or "/" in STAGING_HOST or ":" in STAGING_HOST:
+        raise ImproperlyConfigured("Staging requires its assigned hosting provider hostname")
+
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
-# Render generates a persistent 256-bit base64 secret (44 characters).
+# Hosting can provide a persistent 256-bit base64 secret (44 characters).
 # Derive a domain-separated 64-character Django key without reducing entropy.
 if not SECRET_KEY and ATLAS_STAGING:
     seed = os.environ.get("ATLAS_STAGING_SECRET_SEED", "")
