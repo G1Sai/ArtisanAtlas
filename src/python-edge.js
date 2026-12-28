@@ -85,6 +85,11 @@ export function bridgeLegacy(legacy, upstreamFetch = fetch) {
       if (!['GET','HEAD'].includes(req.method)) {
         return new Response('Method not allowed', {status:405,headers:{Allow:'GET, HEAD','Cache-Control':'no-store'}});
       }
+      // Canonicalize only the two owned public hostnames. Never forward a
+      // private/admin request upstream; the normal route allowlist still applies.
+      if (['artisanatlas.in','www.artisanatlas.in'].includes(url.hostname) && url.origin !== ORIGIN) {
+        return new Response(null,{status:308,headers:{Location:ORIGIN+url.pathname+url.search,'Cache-Control':'no-store'}});
+      }
       // The BIMI file is served by Cloudflare's own static asset binding.
       if (path === '/bimi.svg') return env.ASSETS.fetch(req);
       if (url.origin === ORIGIN && ['/robots.txt','/sitemap.xml'].includes(path)) {

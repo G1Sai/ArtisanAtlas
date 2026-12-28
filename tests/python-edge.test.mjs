@@ -114,3 +114,17 @@ test('legacy demo is noindex and BIMI remains static',async()=>{
   assert.equal(response.headers.get('x-robots-tag'),'noindex, nofollow');
   assert.equal(await (await worker.fetch(req('/bimi.svg'),env)).text(),'asset:/bimi.svg');
 });
+
+test('HTTP and www requests redirect to canonical HTTPS without changing path or query',async()=>{
+  const wrapped=bridgeLegacy(legacy,()=>{throw Error('No upstream on redirect')});
+  for(const origin of ['http://artisanatlas.in','http://www.artisanatlas.in','https://www.artisanatlas.in']){
+    for(const p of ['/','/bimi.svg','/passport/AA-DEMO-001?ref=one','/admin/']){
+      const response=await wrapped.fetch(new Request(origin+p,{method:'HEAD'}),env);
+      assert.equal(response.status,308);
+      assert.equal(response.headers.get('location'),'https://artisanatlas.in'+p);
+      assert.equal(await response.text(),'');
+    }
+    const rejected=await wrapped.fetch(new Request(origin+'/admin/',{method:'POST'}),env);
+    assert.equal(rejected.status,405);
+  }
+});
