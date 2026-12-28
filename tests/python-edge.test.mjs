@@ -59,3 +59,15 @@ test('legacy demo remains accessible from actual Worker',async()=>{
   assert.equal(res.status,200);
   assert.match(await res.text(),/Illustrative record only/);
 });
+test('legacy public pages show the current business contact links',async()=>{
+  const stubDB={prepare(){throw Error('Should not query D1 for contact pages')}};
+  for(const path of ['/contact','/sales','/pricing','/privacy','/passport/AA-DEMO-001']){
+    const res=await worker.fetch(req(path),{...env,DB:stubDB});
+    assert.equal(res.status,200);
+    const html=await res.text();
+    assert.match(html,/href="tel:\+916305396195"/);
+    assert.match(html,/href="mailto:origin@artisanatlas\.in"/);
+    assert.match(html,/\+91 63053 96195/);
+    assert.doesNotMatch(html,/Telephone contact details will be added/);
+  }
+});
