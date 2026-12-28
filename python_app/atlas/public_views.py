@@ -70,7 +70,7 @@ INFO_PAGES = {
         "Sales & partnerships",
         "Discuss Artisan Atlas early access and institutional partnerships.",
     ),
-    "contact": ("Contact", "Contact Sai Masavarapu at origin@artisanatlas.in."),
+    "contact": ("Contact", "Contact Sai Masavarapu at origin@artisanatlas.in or +91 63053 96195."),
     "impact": (
         "Community impact",
         "Community upliftment, artisan visibility and craftsmanship preservation.",

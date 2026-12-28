@@ -159,7 +159,10 @@ class PublicPagesTests(TestCase):
         for text in (
             "Sai Masavarapu",
             "origin@artisanatlas.in",
-            "Telephone: To be added later",
+            "Telephone:",
+            "+91 63053 96195",
+            'href="tel:+916305396195"',
+            'href="mailto:origin@artisanatlas.in"',
             "General enquiries",
             "Sales enquiries",
             "Enterprise quotations",
@@ -171,6 +174,11 @@ class PublicPagesTests(TestCase):
         ):
             self.assertContains(contact, text)
         self.assertNotContains(contact, "<form")
+        self.assertNotContains(contact, "To be added later")
+        for path in ("/", "/pricing/", "/sales/", "/terms/", "/privacy/", "/products/"):
+            response = self.client.get(path)
+            self.assertContains(response, 'href="tel:+916305396195"')
+            self.assertContains(response, 'href="mailto:origin@artisanatlas.in"')
 
     def test_public_sitemap_and_robots_use_configured_origin(self):
         response = self.client.get("/sitemap.xml")
