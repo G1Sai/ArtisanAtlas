@@ -1,0 +1,16 @@
+{% extends "admin/change_list.html" %}
+{% block object-tools-items %}
+{% if can_import_crm %}<li><a href="{% url 'admin:founding_network_prospect_import' %}">Import private CSV</a></li>{% endif %}
+{{ block.super }}
+{% endblock %}
+
+{% block content %}
+{% if crm_stats %}
+<section aria-labelledby="crm-summary">
+<h2 id="crm-summary">Private institutional pipeline</h2>
+<p>All institutional records; counts are based on stored records and current statuses, not estimates or actual unrecorded outreach. This CRM does not send communications.</p>
+<dl>{% for label, count in crm_stats %}<dt>{{ label }}</dt><dd>{{ count }}</dd>{% endfor %}</dl>
+</section>
+{% endif %}
+{{ block.super }}
+{% endblock %}

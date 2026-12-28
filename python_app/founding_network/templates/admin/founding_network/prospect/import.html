@@ -1,0 +1,6 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p>Private institutional records only. Import never sends outreach or overwrites an existing record. Use the exact CSV header below; verified contact details must include their public source and date.</p>
+<pre style="white-space:pre-wrap">{{ columns }}</pre>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_p }}<button type="submit">Import private records</button></form>
+{% endblock %}
