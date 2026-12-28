@@ -3,6 +3,7 @@
 from django.contrib.admin import AdminSite
 from django.db.models import Count
 from django.template import engines
+from django.urls import path
 from django_otp.admin import OTPAdminSite
 
 from .models import Claim, Entity, Passport
@@ -10,6 +11,7 @@ from .models import Claim, Entity, Passport
 _INDEX_TEMPLATE = """
 {% extends "admin/index.html" %}
 {% block content %}
+{% if atlas_can_start %}<p><a class="button" href="{% url 'admin:start_passport' %}">Start a passport draft</a></p>{% endif %}
 {% if atlas_stats %}
 <section aria-labelledby="atlas-dashboard-heading" class="module">
 <h2 id="atlas-dashboard-heading">Operational overview</h2>
@@ -26,11 +28,18 @@ class AtlasOTPAdminSite(OTPAdminSite):
     def __init__(self, name="admin"):
         super().__init__(name)
 
+    def get_urls(self):
+        from .draft_wizard import start_draft
+
+        return [path("start-passport/", start_draft, name="start_passport")] + super().get_urls()
+
     def has_permission(self, request):
         verified = getattr(request.user, "is_verified", None)
         return bool(AdminSite.has_permission(self, request) and callable(verified) and verified())
 
     def index(self, request, extra_context=None):
+        from .draft_wizard import can_start
+
         stats = []
         if self.has_permission(request):
             if request.user.has_perm("atlas.view_entity"):
@@ -52,7 +61,12 @@ class AtlasOTPAdminSite(OTPAdminSite):
                     )
                 )
         response = super().index(
-            request, extra_context={**(extra_context or {}), "atlas_stats": stats}
+            request,
+            extra_context={
+                **(extra_context or {}),
+                "atlas_stats": stats,
+                "atlas_can_start": can_start(request.user),
+            },
         )
         response.template_name = engines["django"].from_string(_INDEX_TEMPLATE)
         return response

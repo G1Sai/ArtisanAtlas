@@ -1,0 +1,20 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div class="module">
+  <h2>1. Create a private draft</h2>
+  <p>Choose a type and name. For products and product batches, select a category.</p>
+  <p>Do not enter confidential information, identity documents or private evidence in the description.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="submit-row">
+      <input type="submit" value="Create private draft" class="default">
+      <a href="{{ cancel_url }}">Cancel</a>
+    </div>
+  </form>
+</div>
+<h2>2. Complete the record</h2>
+<p>Add type-specific details, category attributes, relationships, supporting claims and applicable consent in the administration modules.</p>
+<h2>3. Review and issue</h2>
+<p>An authorised administrator must enable publication after checking the information and consent. A reviewer must review the passport, and an authorised issuer can then publish it. A draft is never public.</p>
+{% endblock %}
