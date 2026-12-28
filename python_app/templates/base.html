@@ -7,6 +7,13 @@
   <title>{% block title %}{% if page_title %}{{ page_title }} | {% endif %}Artisan Atlas{% endblock %}</title>
   <meta name="description" content="{% block description %}{{ meta_description|default:'Discover the people, materials and places behind the products you use.' }}{% endblock %}">
   {% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
+  {% if canonical_url and page_title and not noindex %}
+  <meta property="og:title" content="{{ page_title }} | Artisan Atlas">
+  <meta property="og:description" content="{{ meta_description }}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Artisan Atlas">
+  {% endif %}
   {% if noindex %}<meta name="robots" content="noindex,follow">{% endif %}
   <link rel="stylesheet" href="{% static 'atlas/site.css' %}">
   <link rel="icon" href="{% url 'bimi' %}" type="image/svg+xml">

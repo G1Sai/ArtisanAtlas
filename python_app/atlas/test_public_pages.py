@@ -180,6 +180,12 @@ class PublicPagesTests(TestCase):
             self.assertContains(response, 'href="tel:+916305396195"')
             self.assertContains(response, 'href="mailto:origin@artisanatlas.in"')
 
+    def test_marketing_metadata_and_record_discovery_noindex(self):
+        self.assertContains(self.client.get("/"), "Digital Product Passports &amp; Product Provenance")
+        self.assertContains(self.client.get("/about/"), 'property="og:title"')
+        for path in ("/atlas/", "/products/", "/categories/", "/trace/"):
+            self.assertContains(self.client.get(path), 'name="robots" content="noindex,follow"')
+
     def test_public_sitemap_and_robots_use_configured_origin(self):
         response = self.client.get("/sitemap.xml")
         self.assertEqual(response.status_code, 200)
@@ -189,8 +195,10 @@ class PublicPagesTests(TestCase):
                 "{http://www.sitemaps.org/schemas/sitemap/0.9}loc"
             )
         ]
-        self.assertIn("https://artisanatlas.in/categories/food/", urls)
-        self.assertIn("https://artisanatlas.in/products/", urls)
+        self.assertIn("https://artisanatlas.in/", urls)
+        self.assertIn("https://artisanatlas.in/about/", urls)
+        self.assertNotIn("https://artisanatlas.in/categories/food/", urls)
+        self.assertNotIn("https://artisanatlas.in/products/", urls)
         self.assertTrue(all(url.startswith("https://artisanatlas.in/") for url in urls))
         self.assertFalse(
             any(

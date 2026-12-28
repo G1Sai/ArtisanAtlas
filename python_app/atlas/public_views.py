@@ -64,11 +64,11 @@ CATEGORY_LABELS = {
     Category.OTHER: "Other products",
 }
 INFO_PAGES = {
-    "about": ("About", "A consent-led platform connecting products, people, materials and places."),
-    "pricing": ("Pricing", "Introductory Artisan Atlas rates and planned passport allowances."),
+    "about": ("About Our Product Provenance Platform", "A consent-led platform connecting products, people, materials and places."),
+    "pricing": ("Digital Product Passport Pricing", "Introductory Artisan Atlas rates and planned passport allowances."),
     "sales": (
-        "Sales & partnerships",
-        "Discuss Artisan Atlas early access and institutional partnerships.",
+        "Provenance for Cooperatives, Producers & Retailers",
+        "Discuss digital product passport early access for artisans, farmer producer organisations, cooperatives, suppliers and retailers.",
     ),
     "contact": ("Contact", "Contact Sai Masavarapu at origin@artisanatlas.in or +91 63053 96195."),
     "impact": (
@@ -163,8 +163,8 @@ def home(request):
     return page(
         request,
         "home.html",
-        "Every product has a story",
-        "Discover the people, materials and places behind products across industries.",
+        "Digital Product Passports & Product Provenance",
+        "Explore Artisan Atlas, a consent-led digital product passport platform linking products, artisans, farmers, materials and origins.",
         reverse("home"),
         {"category_cards": category_cards()},
     )
@@ -191,6 +191,7 @@ def trace(request):
         "Trace a passport",
         "Find a public passport by its identifier.",
         reverse("trace"),
+        noindex=True,
     )
 
 
@@ -203,6 +204,7 @@ def categories(request):
         "Explore documented products across industries.",
         reverse("categories"),
         {"category_cards": category_cards()},
+        noindex=True,
     )
 
 
@@ -268,9 +270,7 @@ def directory(request, directory_slug=None, category_slug=None):
             "fixed_category": category_slug is not None,
             "term": term,
         },
-        noindex=bool(
-            term or request.GET.get("kind") or request.GET.get("category") or current.number > 1
-        ),
+        noindex=True,  # Directory indexing awaits explicit record-level consent and review.
     )
     response["Cache-Control"] = "no-store"
     return response
@@ -299,7 +299,7 @@ def atlas_css(request):
 @require_safe
 def robots(request):
     content = (
-        "User-agent: *\nDisallow: /admin/\nDisallow: /admin-qr/\nDisallow: /admin-setup/\nDisallow: /staff/evidence/\n"
+        "User-agent: *\nDisallow: /admin/\nDisallow: /admin-qr/\nDisallow: /admin-setup/\nDisallow: /staff/\n"
         f"Sitemap: {canonical(reverse('sitemap'))}\n"
     )
     return HttpResponse(content, content_type="text/plain; charset=utf-8")
@@ -308,16 +308,10 @@ def robots(request):
 @require_safe
 def sitemap(request):
     root = ElementTree.Element("urlset", {"xmlns": "http://www.sitemaps.org/schemas/sitemap/0.9"})
-    paths = [reverse(name) for name in ("home", "trace", "directory", "categories")]
+    paths = [reverse("home")]
     paths += [reverse("info", kwargs={"slug": slug}) for slug in INFO_PAGES]
-    paths += [reverse(f"directory_{slug}") for slug in DIRECTORY_MAP]
-    paths += [
-        reverse("category_directory", kwargs={"category_slug": category})
-        for category in Category.objects.filter(active=True).values_list("slug", flat=True)
-    ]
-    # Sitemap indexes only public discovery surfaces. Individual passports remain
-    # discoverable through those surfaces, and are excluded from persistent search
-    # engine sitemaps until structured consent/indexing rules are implemented.
+    # Index only approved informational pages. Public records and directories remain
+    # accessible but excluded until explicit consent/indexing rules are reviewed.
     for path in paths:
         url = ElementTree.SubElement(root, "url")
         ElementTree.SubElement(url, "loc").text = canonical(path)
