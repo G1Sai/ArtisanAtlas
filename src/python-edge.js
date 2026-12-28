@@ -1,5 +1,60 @@
 // Read-only production bridge. The original Worker and its D1 binding remain
 // authoritative for existing, slashless URLs and legacy identifiers.
+// SEO is restricted to genuinely public informational pages. The Django staging
+// app remains noindex at its own hostname, and record/search URLs stay noindex.
+const ORIGIN = 'https://artisanatlas.in';
+const SEO = new Map([
+  ['/', ['Digital Product Passports & Product Provenance', 'Explore Artisan Atlas, a consent-led digital product passport platform linking products, artisans, farmers, materials and origins.']],
+  ['/about/', ['About Our Product Provenance Platform', 'Learn how Artisan Atlas connects documented product, producer, material and origin records in both directions, with appropriate consent.']],
+  ['/pricing/', ['Digital Product Passport Pricing', 'See planned Artisan Atlas pricing and passport allowances. Public browsing is free and paid subscriptions are not yet available.']],
+  ['/sales/', ['Provenance for Cooperatives, Producers & Retailers', 'Discuss early access to digital product passports for artisans, farmer producer organisations, cooperatives, suppliers, brands and retailers.']],
+  ['/contact/', ['Contact Artisan Atlas', 'Contact Artisan Atlas about product provenance, producer participation, institutional partnerships, corrections or consent withdrawal.']],
+  ['/impact/', ['Community Impact & Artisan Visibility', 'Learn about Artisan Atlas’s mission to support artisan visibility, community upliftment and craftsmanship preservation.']],
+  ['/verification/', ['Product Passport Verification Methodology', 'Understand documented claims, verification scope and why issuing a digital product passport is not certification or proof of authenticity.']],
+  ['/privacy/', ['Privacy & Consent', 'Read Artisan Atlas’s early-access privacy and consent information and how to request a correction or withdrawal.']],
+  ['/terms/', ['Early Access Terms', 'Read Artisan Atlas’s current early-access availability and terms information; commercial activation is not yet available.']],
+]);
+const xml = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function crawlerFile(path) {
+  if(path === '/robots.txt') return new Response('User-agent: *\nDisallow: /admin/\nDisallow: /admin-qr/\nDisallow: /admin-setup/\nDisallow: /staff/\nSitemap: '+ORIGIN+'/sitemap.xml\n',{headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}});
+  const body='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+[...SEO.keys()].map(p=>'<url><loc>'+xml(ORIGIN+p)+'</loc></url>').join('')+'</urlset>';
+  return new Response(body,{headers:{'Content-Type':'application/xml; charset=utf-8','Cache-Control':'no-store'}});
+}
+async function seoResponse(req,response) {
+  const url = new URL(req.url);
+  const path = url.pathname;
+  const normalized = path === '/' ? '/' : path.replace(/\/$/,'')+'/';
+  const metadata = SEO.get(normalized);
+  if (!response.headers.get('Content-Type')?.toLowerCase().includes('text/html')) return response;
+  const headers = new Headers(response.headers);
+  const eligible = url.origin === ORIGIN && path === normalized && !url.search && response.status === 200 && metadata;
+  const robots = headers.get('X-Robots-Tag')?.trim().toLowerCase();
+  // Only the single known staging header may be lifted for the approved public
+  // pages on the canonical host. Any other explicit indexing policy remains.
+  if (!eligible) headers.set('X-Robots-Tag','noindex, nofollow');
+  if (req.method === 'HEAD') {
+    // A HEAD response must never claim indexability for unknown upstream policy.
+    if (eligible && robots === 'noindex, nofollow') headers.delete('X-Robots-Tag');
+    return new Response(null,{status:response.status,statusText:response.statusText,headers});
+  }
+  if (!metadata || response.status !== 200) return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+  let body = await response.text();
+  if (eligible && robots === 'noindex, nofollow' && !/<meta\b(?=[^>]*\bname=["']robots["'])(?=[^>]*\bcontent=["'][^"']*noindex)[^>]*>/i.test(body)) headers.delete('X-Robots-Tag');
+  const [title,description] = metadata;
+  const canonical = ORIGIN+normalized;
+  const fullTitle = title+' | Artisan Atlas';
+  const additions = '<title>'+xml(fullTitle)+'</title><meta name="description" content="'+xml(description)+'"><link rel="canonical" href="'+xml(canonical)+'">'+
+    '<meta property="og:title" content="'+xml(fullTitle)+'"><meta property="og:description" content="'+xml(description)+'"><meta property="og:url" content="'+xml(canonical)+'"><meta property="og:type" content="website"><meta property="og:site_name" content="Artisan Atlas">';
+  const schema = normalized==='/' ? '<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@graph':[{'@type':'Organization','@id':ORIGIN+'/#organization',name:'Artisan Atlas',url:ORIGIN+'/',logo:ORIGIN+'/bimi.svg',email:'origin@artisanatlas.in',telephone:'+916305396195'},{'@type':'WebSite',name:'Artisan Atlas',url:ORIGIN+'/',publisher:{'@id':ORIGIN+'/#organization'}}]})+'</script>' : '';
+  body=body.replace(/<head\b[^>]*>[\s\S]*?<\/head>/i, head=>head
+    .replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi,'')
+    .replace(/<meta\b[^>]*(?:name=["']description["']|property=["']og:(?:title|description|url|type|site_name)["'])[^>]*>/gi,'')
+    .replace(/<link\b[^>]*rel=["']canonical["'][^>]*>/gi,'')
+    .replace(/<\/head>/i, additions+schema+'</head>'));
+  headers.delete('Content-Length'); headers.delete('Content-Encoding'); headers.delete('ETag');
+  return new Response(body,{status:response.status,statusText:response.statusText,headers});
+}
+
 const UPSTREAM = 'https://hopeful-simplicity-production-56878f31.up.railway.app';
 const PUBLIC_PAGES = new Set([
   '/', '/atlas/', '/trace/', '/categories/', '/about/', '/impact/', '/pricing/',
@@ -32,13 +87,17 @@ export function bridgeLegacy(legacy, upstreamFetch = fetch) {
       }
       // The BIMI file is served by Cloudflare's own static asset binding.
       if (path === '/bimi.svg') return env.ASSETS.fetch(req);
+      if (url.origin === ORIGIN && ['/robots.txt','/sitemap.xml'].includes(path)) {
+        const file = crawlerFile(path);
+        return req.method === 'HEAD' ? new Response(null,{status:file.status,headers:file.headers}) : file;
+      }
       // Keep all existing detail routes on D1, including the illustrative demo.
       // Only newly issued Django IDs use /p/. Never fall back to D1 after a
       // Django 404/410 (withdrawn or hidden records must remain hidden).
       if (/^\/p\/[A-Za-z0-9-]{1,100}$/.test(path)) {
         return new Response(null,{status:308,headers:{Location:path+'/'+url.search,'Cache-Control':'no-store'}});
       }
-      if (!publicPath(path)) return legacy.fetch(req,env,ctx);
+      if (!publicPath(path)) return seoResponse(req,await legacy.fetch(req,env,ctx));
       const target = new URL(UPSTREAM);
       target.pathname = path;
       target.search = url.search;
@@ -56,10 +115,10 @@ export function bridgeLegacy(legacy, upstreamFetch = fetch) {
           cf:{cacheEverything:false,cacheTtl:0}
         });
       } catch (_) {
-        return fallbackPath(path) ? legacy.fetch(req,env,ctx) : unavailable();
+        return fallbackPath(path) ? seoResponse(req,await legacy.fetch(req,env,ctx)) : unavailable();
       }
       if (upstream.status >= 500) {
-        return fallbackPath(path) ? legacy.fetch(req,env,ctx) : unavailable();
+        return fallbackPath(path) ? seoResponse(req,await legacy.fetch(req,env,ctx)) : unavailable();
       }
       const out = new Headers(upstream.headers);
       out.delete('set-cookie');
@@ -75,11 +134,9 @@ export function bridgeLegacy(legacy, upstreamFetch = fetch) {
           out.set('Location',destination.pathname+destination.search+destination.hash);
         }
       }
-      // Keep the upstream noindex header during the early-access release.
-      // Removing it is a separate indexing/privacy decision, not a proxy trick.
-      return new Response(req.method === 'HEAD' ? null : upstream.body,{
+      return seoResponse(req,new Response(req.method === 'HEAD' ? null : upstream.body,{
         status:upstream.status,statusText:upstream.statusText,headers:out
-      });
+      }));
     }
   };
 }

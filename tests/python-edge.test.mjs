@@ -71,3 +71,46 @@ test('legacy public pages show the current business contact links',async()=>{
     assert.doesNotMatch(html,/Telephone contact details will be added/);
   }
 });
+
+const html=(head='')=>new Response('<!doctype html><html><head><title>Old</title><meta name="description" content="Old">'+head+'</head><body><h1>Public page</h1></body></html>',{headers:{'Content-Type':'text/html; charset=utf-8','X-Robots-Tag':'noindex, nofollow'}});
+test('canonical informational routes index only at first-party host',async()=>{
+  const wrapped=bridgeLegacy(legacy,async()=>html('<link rel="canonical" href="https://artisanatlas.in/">'));
+  const res=await wrapped.fetch(req('/'),env);
+  assert.equal(res.headers.get('x-robots-tag'),null);
+  const body=await res.text();
+  assert.match(body,/Digital Product Passports &amp; Product Provenance/);
+  assert.match(body,/rel="canonical" href="https:\/\/artisanatlas.in\//);
+  assert.equal((body.match(/rel="canonical"/g)||[]).length,1);
+  assert.match(body,/"@type":"Organization"/);
+  assert.match(body,/property="og:title"/);
+  assert.match(body,/href="https:\/\/artisanatlas.in\//);
+  for(const path of ['/p/AA-PRD-EXAMPLE/','/atlas/','/categories/','/products/','/sales/?q=test']){
+    const r=await wrapped.fetch(req(path),env);
+    assert.equal(r.headers.get('x-robots-tag'),'noindex, nofollow',path);
+  }
+  const other=await wrapped.fetch(new Request('https://staging.example/'),env);
+  assert.equal(other.headers.get('x-robots-tag'),'noindex, nofollow');
+});
+test('explicit HTML noindex and other robots policies are never lifted',async()=>{
+  let wrapped=bridgeLegacy(legacy,async()=>html('<meta content="noindex,follow" name="robots">'));
+  assert.equal((await wrapped.fetch(req('/about/'),env)).headers.get('x-robots-tag'),'noindex, nofollow');
+  wrapped=bridgeLegacy(legacy,async()=>new Response('<html><head><title>Restricted</title></head></html>',{headers:{'Content-Type':'text/html','X-Robots-Tag':'noindex'}}));
+  assert.equal((await wrapped.fetch(req('/about/'),env)).headers.get('x-robots-tag'),'noindex');
+});
+test('sitemap contains canonical confirmed informational routes only; robots permits their crawl',async()=>{
+  const wrapped=bridgeLegacy(legacy,()=>{throw Error('No upstream needed')});
+  const sitemap=await (await wrapped.fetch(req('/sitemap.xml'),env)).text();
+  assert.match(sitemap,/<loc>https:\/\/artisanatlas.in\/<\/loc>/);
+  assert.match(sitemap,/<loc>https:\/\/artisanatlas.in\/about\/<\/loc>/);
+  assert.doesNotMatch(sitemap,/\/p\/|\/passport\/|\/products\/|\/admin\/|railway.app/);
+  const robots=await (await wrapped.fetch(req('/robots.txt'),env)).text();
+  assert.match(robots,/Sitemap: https:\/\/artisanatlas.in\/sitemap.xml/);
+  assert.match(robots,/Disallow: \/admin\//);
+  const head=await wrapped.fetch(req('/sitemap.xml',{method:'HEAD'}),env);
+  assert.equal(await head.text(),'');
+});
+test('legacy demo is noindex and BIMI remains static',async()=>{
+  const response=await worker.fetch(req('/passport/AA-DEMO-001'),env);
+  assert.equal(response.headers.get('x-robots-tag'),'noindex, nofollow');
+  assert.equal(await (await worker.fetch(req('/bimi.svg'),env)).text(),'asset:/bimi.svg');
+});
