@@ -3,6 +3,7 @@
 from django import forms
 from django.conf import settings
 from django.contrib import admin, messages
+from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.http import HttpResponseRedirect
@@ -13,6 +14,7 @@ from django.urls import path, reverse
 from django.utils.html import format_html
 
 from .models import (
+    AssistantDraftAccess,
     AttributeDefinition,
     AttributeValue,
     AuditLog,
@@ -712,3 +714,55 @@ class PassportVersionAdmin(ReadonlyHistoryAdmin):
 class PassportIssuanceAdmin(ReadonlyHistoryAdmin):
     list_display = ("passport", "issued_at", "issued_by")
     search_fields = ("passport__public_id",)
+
+
+@admin.register(AssistantDraftAccess)
+class AssistantDraftAccessAdmin(NoDeleteAdmin):
+    """Only the MFA-verified founder/superuser can enroll or revoke a key."""
+
+    list_display = ("label", "id", "enabled", "created_at")
+    fields = ("label", "public_key", "enabled", "id", "actor", "created_at")
+    actions = None
+
+    def _owner(self, request):
+        return bool(request.user.is_superuser and self.admin_site.has_permission(request))
+
+    def has_module_permission(self, request):
+        return self._owner(request)
+
+    def has_view_permission(self, request, obj=None):
+        return self._owner(request)
+
+    def has_add_permission(self, request):
+        return self._owner(request)
+
+    def has_change_permission(self, request, obj=None):
+        return self._owner(request)
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = ("id", "actor", "created_at")
+        return fields + ("public_key",) if obj else fields
+
+    def save_model(self, request, obj, form, change):
+        if not self._owner(request):
+            raise PermissionDenied
+        with transaction.atomic():
+            if change:
+                current = AssistantDraftAccess.objects.select_for_update().get(pk=obj.pk)
+                if current.public_key != obj.public_key or current.actor_id != obj.actor_id:
+                    raise ValidationError("The credential identity is immutable.")
+            else:
+                obj.actor = get_user_model().objects.create_user(
+                    username=f"atlas-assistant-{obj.pk.hex}",
+                    password=None,
+                    is_active=False,
+                    is_staff=False,
+                    is_superuser=False,
+                )
+            obj.full_clean()
+            super().save_model(request, obj, form, change)
+            AuditLog.objects.create(
+                actor=request.user,
+                action="assistant_access_changed",
+                details={"credential": str(obj.pk), "enabled": obj.enabled},
+            )

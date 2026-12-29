@@ -1305,3 +1305,64 @@ class PassportIssuance(ValidatedModel):
 
     def delete(self, *args, **kwargs):
         raise ValidationError("Issuance records cannot be deleted.")
+
+
+class AssistantDraftAccess(models.Model):
+    """Revocable public-key access to draft-only machine operations."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    label = models.CharField(max_length=100)
+    public_key = models.CharField(
+        max_length=64,
+        unique=True,
+        help_text="Ed25519 public key: 64 lowercase hexadecimal characters. Never enter a private key.",
+    )
+    enabled = models.BooleanField(
+        default=False, help_text="Allow this key to create and update only its own private drafts."
+    )
+    actor = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="assistant_draft_access",
+        editable=False,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name_plural = "Assistant draft access"
+
+    def clean(self):
+        if not re.fullmatch(r"[0-9a-f]{64}", self.public_key or ""):
+            raise ValidationError({"public_key": "Enter a 32-byte lowercase hexadecimal public key."})
+        old = AssistantDraftAccess.objects.filter(pk=self.pk).first()
+        if old and (old.public_key != self.public_key or old.actor_id != self.actor_id):
+            raise ValidationError("Rotate access by creating a new credential and disabling this one.")
+
+    def __str__(self):
+        return self.label
+
+
+class AssistantOwnedDraft(models.Model):
+    """The immutable association between one machine credential and its draft."""
+
+    credential = models.ForeignKey(AssistantDraftAccess, on_delete=models.PROTECT)
+    entity = models.OneToOneField(Entity, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class AssistantDraftOperation(models.Model):
+    """Only hashes and result references, never raw payloads or signatures."""
+
+    credential = models.ForeignKey(AssistantDraftAccess, on_delete=models.PROTECT)
+    request_id = models.UUIDField()
+    body_hash = models.CharField(max_length=64)
+    result = models.JSONField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["credential", "request_id"], name="unique_assistant_draft_request"
+            ),
+        ]
+        indexes = [models.Index(fields=["credential", "created_at"])]
