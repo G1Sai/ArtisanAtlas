@@ -114,6 +114,44 @@ class BootstrapTests(TestCase):
         self.assertNotContains(response, PASSWORD, status_code=403)
         self.assertNotContains(response, SETUP_TOKEN, status_code=403)
 
+    def test_same_origin_referrer_preserves_https_csrf_for_both_forms(self):
+        response = secure_get(self.client, self.start_url)
+        self.assertEqual(response.headers["Referrer-Policy"], "same-origin")
+        fields = {
+            "setup_token": SETUP_TOKEN,
+            "username": "qa-referrer-founder",
+            "email": "qa@example.invalid",
+            "password": PASSWORD,
+            "password_confirmation": PASSWORD,
+            "csrfmiddlewaretoken": self.client.cookies["csrftoken"].value,
+        }
+        # Some browser form POSTs omit Origin; HTTPS then needs a same-origin
+        # Referer. A valid CSRF cookie alone must still not suffice.
+        for headers in ({}, {"HTTP_REFERER": "https://other.example/"}, {"HTTP_ORIGIN": "null"}):
+            response = self.client.post(self.start_url, fields, secure=True, **headers)
+            self.assertEqual(response.status_code, 403)
+            self.assertNotIn(PENDING, self.client.session)
+        response = self.client.post(
+            self.start_url, fields, secure=True, HTTP_REFERER="https://testserver/admin-setup/"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["Referrer-Policy"], "same-origin")
+        pending = self.client.session[PENDING]
+        confirm = {
+            "otp_token": token_at(pending["key"], time.time()),
+            "csrfmiddlewaretoken": self.client.cookies["csrftoken"].value,
+        }
+        response = self.client.post(
+            self.confirm_url, confirm, secure=True, HTTP_REFERER="https://other.example/"
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(get_user_model().objects.exists())
+        response = self.client.post(
+            self.confirm_url, confirm, secure=True, HTTP_REFERER="https://testserver/admin-setup/"
+        )
+        self.assertContains(response, "Founder account activated")
+        self.assertEqual(get_user_model().objects.filter(is_superuser=True).count(), 1)
+
     def test_secure_enrollment_and_actual_admin_login_requires_new_totp(self):
         session = self.client.session
         session["fixation-probe"] = True
@@ -123,7 +161,7 @@ class BootstrapTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["X-Robots-Tag"], "noindex, nofollow, noarchive")
         self.assertIn("no-store", response.headers["Cache-Control"])
-        self.assertEqual(response.headers["Referrer-Policy"], "no-referrer")
+        self.assertEqual(response.headers["Referrer-Policy"], "same-origin")
         self.assertNotEqual(old_session, self.client.session.session_key)
         pending = self.client.session[PENDING]
         self.assertNotIn(PASSWORD, repr(pending))

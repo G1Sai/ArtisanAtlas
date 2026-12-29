@@ -112,7 +112,9 @@ def _headers(response):
     response["Cache-Control"] = "no-store, private, max-age=0"
     response["Pragma"] = "no-cache"
     response["X-Robots-Tag"] = "noindex, nofollow, noarchive"
-    response["Referrer-Policy"] = "no-referrer"
+    # HTTPS CSRF checks need an Origin or same-origin Referer on form POSTs.
+    # Disclose no referrer to other origins; never disable CSRF validation.
+    response["Referrer-Policy"] = "same-origin"
     response["X-Frame-Options"] = "DENY"
     response["Content-Security-Policy"] = (
         "default-src 'none'; style-src 'unsafe-inline'; "
