@@ -90,10 +90,12 @@ export function bridgeLegacy(legacy, upstreamFetch = fetch) {
       if (['artisanatlas.in','www.artisanatlas.in'].includes(url.hostname) && url.origin !== ORIGIN) {
         return new Response(null,{status:308,headers:{Location:ORIGIN+url.pathname+url.search,'Cache-Control':'no-store'}});
       }
-      // Search Console ownership file: serve its exact bytes at the canonical
-      // filename, without Cloudflare HTML extension redirects or upstream fetch.
-      if (url.origin === ORIGIN && path === '/google7399a1934dd4a6c7.html') {
-        return new Response(req.method === 'HEAD' ? null : 'google-site-verification: google7399a1934dd4a6c7.html', {
+      // Search Console ownership files: serve exact bytes only for the two
+      // authorized filenames, preserving the founder's original verification.
+      // Do not accept arbitrary verification paths or redirect HTML filenames.
+      const verificationFiles = new Set(['/google7399a1934dd4a6c7.html', '/google9c91b31c4bbb0c88.html']);
+      if (url.origin === ORIGIN && verificationFiles.has(path)) {
+        return new Response(req.method === 'HEAD' ? null : 'google-site-verification: '+path.slice(1), {
           headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
         });
       }

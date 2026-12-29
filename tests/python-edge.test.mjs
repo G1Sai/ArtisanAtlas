@@ -144,3 +144,25 @@ test('Google ownership file returns exact contents at the canonical URL',async()
   assert.equal(http.status,308);
   assert.equal(http.headers.get('location'),'https://artisanatlas.in'+path);
 });
+
+
+test('additional authorized Search Console ownership file is served without losing founder verification',async()=>{
+  const wrapped=bridgeLegacy(legacy,()=>{throw Error('No upstream fetch needed')});
+  for(const file of ['google7399a1934dd4a6c7.html','google9c91b31c4bbb0c88.html']){
+    const path='/'+file;
+    const get=await wrapped.fetch(req(path),env);
+    assert.equal(get.status,200);
+    assert.equal(get.headers.get('location'),null);
+    assert.equal(get.headers.get('content-type'),'text/plain; charset=utf-8');
+    assert.equal(await get.text(),'google-site-verification: '+file);
+    const head=await wrapped.fetch(req(path,{method:'HEAD'}),env);
+    assert.equal(head.status,200);
+    assert.equal(await head.text(),'');
+    assert.equal((await wrapped.fetch(req(path,{method:'POST'}),env)).status,405);
+    const redirect=await wrapped.fetch(new Request('http://artisanatlas.in'+path),env);
+    assert.equal(redirect.status,308);
+    assert.equal(redirect.headers.get('location'),'https://artisanatlas.in'+path);
+  }
+  const unknown='/google-not-authorized.html';
+  assert.equal(await (await wrapped.fetch(req(unknown),env)).text(),'legacy:'+unknown);
+});
