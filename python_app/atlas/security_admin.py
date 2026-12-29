@@ -29,9 +29,12 @@ class AtlasOTPAdminSite(OTPAdminSite):
         super().__init__(name)
 
     def get_urls(self):
-        from .draft_wizard import start_draft
+        from .draft_wizard import complete_draft, start_draft
 
-        return [path("start-passport/", start_draft, name="start_passport")] + super().get_urls()
+        return [
+            path("start-passport/", start_draft, name="start_passport"),
+            path("complete-passport/<int:passport_id>/", complete_draft, name="complete_passport"),
+        ] + super().get_urls()
 
     def has_permission(self, request):
         verified = getattr(request.user, "is_verified", None)

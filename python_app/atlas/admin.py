@@ -229,7 +229,16 @@ class PassportAdmin(EntityDraftAdmin):
     actions = ("submit_review", "issue", "suspend", "withdraw")
 
     def get_readonly_fields(self, request, obj=None):
-        return (*self.readonly_fields, "entity") if obj else self.readonly_fields
+        return (
+            (*self.readonly_fields, "entity", "guided_completion") if obj else self.readonly_fields
+        )
+
+    @admin.display(description="Guided completion")
+    def guided_completion(self, obj):
+        return format_html(
+            ' <a href="{}">Complete and preview passport</a>',
+            reverse("admin:complete_passport", args=[obj.pk]),
+        )
 
     @admin.display(description="QR download")
     def qr_link(self, obj):

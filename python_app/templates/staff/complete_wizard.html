@@ -1,0 +1,23 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<h2>2. Complete {{ passport.public_id }}</h2>
+<p><strong>{{ entity.name }}</strong> · {{ passport.get_status_display }}</p>
+<p>This private workspace is not a published passport. A linked record or consent reference is not itself proof of verification.</p>
+{% if editable %}
+<ul>{% for label, url in links %}<li><a href="{{ url }}">{{ label }}</a></li>{% empty %}<li>No edit actions available for your permissions.</li>{% endfor %}</ul>
+<p>Return to this page from the passport's Guided completion link after saving each record.</p>
+{% else %}<p>This passport is not editable in its current state.</p>{% endif %}
+{% if can_view_related %}
+<h3>Outgoing relationship records (first 20)</h3>
+<ul>{% for edge in related %}<li>{{ edge.get_kind_display }}: {{ edge.target.name }}{% if edge.published %} (approved edge; subject visibility still applies){% else %} (private link){% endif %}</li>{% empty %}<li>No outgoing relationships recorded.</li>{% endfor %}</ul>
+{% endif %}
+<h2>3. Review readiness</h2>
+<ul>{% for label, passed in checks %}<li>{{ label }}: <strong>{% if passed %}Satisfied{% else %}Needs attention{% endif %}</strong></li>{% endfor %}</ul>
+<p>Complete any outstanding requirements and verify evidence and consent before review. These checks do not certify provenance or guarantee publication.</p>
+<h3>Private proposed identity preview</h3>
+<p>{{ passport.public_id }} · {{ entity.get_kind_display }}</p>
+{% if show_identity %}<p>{{ entity.name }}</p>{% if show_description and entity.description %}<p>{{ entity.description }}</p>{% endif %}{% else %}<p>Identity withheld pending appropriate consent.</p>{% endif %}
+<p>Actual public visibility additionally requires publication approval and issued status. Related records and attributes are evaluated separately by the publication rules. No private supporting evidence is shown here.</p>
+<p><a href="{{ passport_admin }}">Passport details</a> · <a href="{{ passport_list }}">Passport list</a></p>
+{% if can_review or can_issue %}<p>Use the existing authorised review and issue actions in the passport list when appropriate. No publication occurs from this page.</p>{% endif %}
+{% endblock %}
