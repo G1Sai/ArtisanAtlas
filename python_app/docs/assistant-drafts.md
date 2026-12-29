@@ -41,6 +41,8 @@ python scripts/assistant_draft_client.py request \
   --credential YOUR-ENROLLED-UUID < request.json
 ```
 
+Use `--envelope` if the hosting gateway drops custom authentication headers. This carries the same exact signed bytes in base64 inside a bounded JSON object; the permissions and signature checks are unchanged. A valid signature can receive a minimal inactive-credential or invalid-audit-principal error, but never catalogue or draft data without active authorization.
+
 Payload examples are synthetic; do not populate fictional production records.
 For real records, ask the founder for the actual facts, category, relevant
 context, and consent-grounded publication choices. Only the founder approves

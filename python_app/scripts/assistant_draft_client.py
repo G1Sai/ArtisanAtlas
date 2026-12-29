@@ -50,7 +50,7 @@ def load_key(path):
     return Ed25519PrivateKey.from_private_bytes(secret)
 
 
-def send(path, origin, credential):
+def send(path, origin, credential, envelope=False):
     # Never send signed draft data to another origin or follow redirects.
     url = urlsplit(origin)
     if (
@@ -76,17 +76,20 @@ def send(path, origin, credential):
         "ascii"
     )
     signature = base64.b64encode(load_key(path).sign(message)).decode("ascii")
-    request = urllib.request.Request(
-        origin + PATH,
-        data=body,
-        method="POST",
-        headers={
-            "Content-Type": "application/json",
+    headers = {"Content-Type": "application/json"}
+    if envelope:
+        wire = json.dumps({
+            "credential": credential, "timestamp": timestamp, "signature": signature,
+            "payload_b64": base64.b64encode(body).decode("ascii"),
+        }, separators=(",", ":")).encode("utf-8")
+    else:
+        wire = body
+        headers.update({
             "X-Atlas-Assistant-Key": credential,
             "X-Atlas-Assistant-Time": timestamp,
             "X-Atlas-Assistant-Signature": signature,
-        },
-    )
+        })
+    request = urllib.request.Request(origin + PATH, data=wire, method="POST", headers=headers)
     opener = urllib.request.build_opener(NoRedirect())
     try:
         with opener.open(request, timeout=20) as result:
@@ -116,12 +119,13 @@ def main():
     request.add_argument("--key", type=Path, required=True)
     request.add_argument("--origin", required=True)
     request.add_argument("--credential", required=True)
+    request.add_argument("--envelope", action="store_true", help="Use signed JSON envelope instead of extension headers.")
     args = parser.parse_args()
     try:
         if args.command == "init":
             generate(args.key)
         else:
-            send(args.key, args.origin, args.credential)
+            send(args.key, args.origin, args.credential, args.envelope)
     except (OSError, ValueError, urllib.error.URLError):
         print(
             "Local key, input, or connection error; no secret or request body logged.",

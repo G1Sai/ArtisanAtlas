@@ -88,6 +88,37 @@ class AssistantDraftTests(TestCase):
         self.assertEqual(self.signed(payload).status_code, 401)
         self.assertEqual(AssistantOwnedDraft.objects.count(), 0)
 
+    def test_signed_envelope_transport_and_diagnostic(self):
+        body = b'{"operation":"catalog"}'
+        now = str(int(time.time()))
+        message = signature_message(
+            "testserver", str(self.credential.pk), now, hashlib.sha256(body).hexdigest()
+        )
+        envelope = {
+            "credential": str(self.credential.pk), "timestamp": now,
+            "signature": base64.b64encode(self.key.sign(message)).decode(),
+            "payload_b64": base64.b64encode(body).decode(),
+        }
+        def send(data, **headers):
+            return self.client.post(PATH, json.dumps(data), content_type="application/json",
+                                    secure=True, **headers)
+        self.assertEqual(send(envelope).json()["scope"], "own_private_drafts_only")
+        self.assertEqual(send({**envelope, "payload_b64": "e30="}).status_code, 401)
+        self.assertEqual(send(envelope, HTTP_X_ATLAS_ASSISTANT_KEY=str(self.credential.pk)).status_code, 401)
+        self.assertEqual(send(envelope, HTTP_COOKIE="sessionid=x").status_code, 400)
+        self.client.cookies.clear()
+        self.credential.enabled = False
+        self.credential.save(update_fields=["enabled"])
+        self.assertEqual(send(envelope).json(), {"error": "credential_disabled"})
+        self.assertEqual(send({**envelope, "signature": "A" * 88}).json(),
+                         {"error": "invalid_or_revoked_credential"})
+        self.credential.enabled = True
+        self.credential.save(update_fields=["enabled"])
+        self.actor.is_active = True
+        self.actor.save(update_fields=["is_active"])
+        self.assertEqual(send(envelope).json(), {"error": "audit_principal_invalid"})
+        self.assertFalse(AssistantOwnedDraft.objects.exists())
+
     def test_create_replay_and_no_publication_or_claims(self):
         payload = self.create_payload()
         first = self.signed(payload)

@@ -32,6 +32,8 @@ from .models import (
 
 PATH = "/staff/assistant-drafts/v1/"
 MAX_BODY = 16 * 1024
+MAX_WIRE_BODY = 24 * 1024
+AUTH_HEADERS = ("X-Atlas-Assistant-Key", "X-Atlas-Assistant-Time", "X-Atlas-Assistant-Signature")
 MAX_SKEW_SECONDS = 120
 MAX_MUTATIONS_PER_MINUTE = 12
 VERSION = "atlas-dot-draft-v1"
@@ -71,11 +73,30 @@ def unique_object(pairs):
 
 
 @sensitive_variables()
-def authenticate(request, body_hash):
+def signed_parts(request, wire):
+    """Alternative transport for gateways that do not forward extension headers."""
+    supplied = [request.headers.get(name) for name in AUTH_HEADERS]
+    if any(value is not None for value in supplied):
+        if any(value is None for value in supplied) or len(wire) > MAX_BODY:
+            raise Rejected(401, "invalid_or_revoked_credential")
+        return (*supplied, wire)
     try:
-        credential_id = request.headers["X-Atlas-Assistant-Key"]
-        timestamp = request.headers["X-Atlas-Assistant-Time"]
-        signature_text = request.headers["X-Atlas-Assistant-Signature"]
+        envelope = json.loads(wire.decode("utf-8"), object_pairs_hook=unique_object)
+        if set(envelope) != {"credential", "timestamp", "signature", "payload_b64"}:
+            raise ValueError
+        if not all(isinstance(value, str) for value in envelope.values()):
+            raise ValueError
+        body = base64.b64decode(envelope["payload_b64"], validate=True)
+        if not 1 <= len(body) <= MAX_BODY:
+            raise ValueError
+        return envelope["credential"], envelope["timestamp"], envelope["signature"], body
+    except (UnicodeError, ValueError, TypeError, AttributeError, RecursionError):
+        raise Rejected(401, "invalid_or_revoked_credential") from None
+
+
+@sensitive_variables()
+def authenticate(request, credential_id, timestamp, signature_text, body_hash):
+    try:
         parsed_id = uuid.UUID(credential_id)
         if str(parsed_id) != credential_id or not re.fullmatch(r"[0-9]{1,12}", timestamp):
             raise ValueError
@@ -86,21 +107,25 @@ def authenticate(request, body_hash):
         signature = base64.b64decode(signature_text, validate=True)
         if len(signature) != 64:
             raise ValueError
-        # Row lock is held through mutation; a founder's revocation serializes with it.
+        # Row lock held through mutation; a founder's revocation serializes with it.
         credential = (
             AssistantDraftAccess.objects.select_for_update()
             .select_related("actor")
-            .get(pk=parsed_id, enabled=True)
+            .get(pk=parsed_id)
         )
-        actor = credential.actor
-        if actor.is_active or actor.is_staff or actor.is_superuser or actor.has_usable_password():
-            raise ValueError
         key = Ed25519PublicKey.from_public_bytes(bytes.fromhex(credential.public_key))
         key.verify(
             signature, signature_message(request.get_host(), credential_id, timestamp, body_hash)
         )
     except (KeyError, ValueError, InvalidSignature, AssistantDraftAccess.DoesNotExist):
         raise Rejected(401, "invalid_or_revoked_credential") from None
+    # Only proof of the enrolled key can receive a minimal credential-health error.
+    # Neither disabled access nor an unsafe audit principal is ever authorized.
+    if not credential.enabled:
+        raise Rejected(401, "credential_disabled")
+    actor = credential.actor
+    if actor.is_active or actor.is_staff or actor.is_superuser or actor.has_usable_password():
+        raise Rejected(401, "audit_principal_invalid")
     return credential
 
 
@@ -259,15 +284,16 @@ def assistant_drafts(request):
         declared = int(request.META.get("CONTENT_LENGTH", ""))
     except (TypeError, ValueError):
         return response({"error": "content_length_required"}, 411)
-    if not 1 <= declared <= MAX_BODY:
+    if not 1 <= declared <= MAX_WIRE_BODY:
         return response({"error": "body_too_large_or_empty"}, 413)
     try:
-        body = request.body
-        if len(body) != declared or len(body) > MAX_BODY:
+        wire = request.body
+        if len(wire) != declared or len(wire) > MAX_WIRE_BODY:
             raise Rejected(400, "invalid_content_length")
+        credential_id, timestamp, signature, body = signed_parts(request, wire)
         digest = hashlib.sha256(body).hexdigest()
         with transaction.atomic():
-            credential = authenticate(request, digest)
+            credential = authenticate(request, credential_id, timestamp, signature, digest)
             try:
                 payload = json.loads(body.decode("utf-8"), object_pairs_hook=unique_object)
             except (UnicodeError, ValueError, RecursionError):
