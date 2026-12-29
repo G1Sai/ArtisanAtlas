@@ -128,3 +128,19 @@ test('HTTP and www requests redirect to canonical HTTPS without changing path or
     assert.equal(rejected.status,405);
   }
 });
+
+test('Google ownership file returns exact contents at the canonical URL',async()=>{
+  const path='/google7399a1934dd4a6c7.html';
+  const wrapped=bridgeLegacy({fetch:()=>{throw Error('No legacy fetch needed')}},()=>{throw Error('No upstream fetch needed')});
+  const res=await wrapped.fetch(req(path),env);
+  assert.equal(res.status,200);
+  assert.equal(res.headers.get('location'),null);
+  assert.equal(await res.text(),'google-site-verification: google7399a1934dd4a6c7.html');
+  const head=await wrapped.fetch(req(path,{method:'HEAD'}),env);
+  assert.equal(head.status,200);
+  assert.equal(await head.text(),'');
+  assert.equal((await wrapped.fetch(req(path,{method:'POST'}),env)).status,405);
+  const http=await wrapped.fetch(new Request('http://artisanatlas.in'+path),env);
+  assert.equal(http.status,308);
+  assert.equal(http.headers.get('location'),'https://artisanatlas.in'+path);
+});

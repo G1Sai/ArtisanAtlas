@@ -90,6 +90,13 @@ export function bridgeLegacy(legacy, upstreamFetch = fetch) {
       if (['artisanatlas.in','www.artisanatlas.in'].includes(url.hostname) && url.origin !== ORIGIN) {
         return new Response(null,{status:308,headers:{Location:ORIGIN+url.pathname+url.search,'Cache-Control':'no-store'}});
       }
+      // Search Console ownership file: serve its exact bytes at the canonical
+      // filename, without Cloudflare HTML extension redirects or upstream fetch.
+      if (url.origin === ORIGIN && path === '/google7399a1934dd4a6c7.html') {
+        return new Response(req.method === 'HEAD' ? null : 'google-site-verification: google7399a1934dd4a6c7.html', {
+          headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
+        });
+      }
       // The BIMI file is served by Cloudflare's own static asset binding.
       if (path === '/bimi.svg') return env.ASSETS.fetch(req);
       if (url.origin === ORIGIN && ['/robots.txt','/sitemap.xml'].includes(path)) {
