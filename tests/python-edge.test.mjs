@@ -78,10 +78,16 @@ test('canonical informational routes index only at first-party host',async()=>{
   const res=await wrapped.fetch(req('/'),env);
   assert.equal(res.headers.get('x-robots-tag'),null);
   const body=await res.text();
-  assert.match(body,/Digital Product Passports &amp; Product Provenance/);
+  assert.match(body,/<title>Artisan Atlas \| Digital Product Passports &amp; Product Provenance<\/title>/);
   assert.match(body,/rel="canonical" href="https:\/\/artisanatlas.in\//);
   assert.equal((body.match(/rel="canonical"/g)||[]).length,1);
   assert.match(body,/"@type":"Organization"/);
+  const graph=JSON.parse(body.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1])['@graph'];
+  const org=graph.find(row=>row['@type']==='Organization');
+  assert.equal(org.name,'Artisan Atlas');
+  assert.deepEqual(org.sameAs,['https://www.instagram.com/artisanatlas_in/']);
+  assert.equal(org.url,'https://artisanatlas.in/');
+  assert.equal(graph.find(row=>row['@type']==='WebSite').publisher['@id'],org['@id']);
   assert.match(body,/property="og:title"/);
   assert.match(body,/href="https:\/\/artisanatlas.in\//);
   for(const path of ['/p/AA-PRD-EXAMPLE/','/atlas/','/categories/','/products/','/sales/?q=test']){
@@ -90,6 +96,10 @@ test('canonical informational routes index only at first-party host',async()=>{
   }
   const other=await wrapped.fetch(new Request('https://staging.example/'),env);
   assert.equal(other.headers.get('x-robots-tag'),'noindex, nofollow');
+  assert.doesNotMatch(await other.text(),/application\/ld\+json/);
+  const withQuery = await wrapped.fetch(req('/?ref=test'),env);
+  assert.equal(withQuery.headers.get('x-robots-tag'),'noindex, nofollow');
+  assert.doesNotMatch(await withQuery.text(),/application\/ld\+json/);
 });
 test('explicit HTML noindex and other robots policies are never lifted',async()=>{
   let wrapped=bridgeLegacy(legacy,async()=>html('<meta content="noindex,follow" name="robots">'));

@@ -42,10 +42,10 @@ async function seoResponse(req,response) {
   if (eligible && robots === 'noindex, nofollow' && !/<meta\b(?=[^>]*\bname=["']robots["'])(?=[^>]*\bcontent=["'][^"']*noindex)[^>]*>/i.test(body)) headers.delete('X-Robots-Tag');
   const [title,description] = metadata;
   const canonical = ORIGIN+normalized;
-  const fullTitle = title+' | Artisan Atlas';
+  const fullTitle = normalized==='/' ? 'Artisan Atlas | '+title : title+' | Artisan Atlas';
   const additions = '<title>'+xml(fullTitle)+'</title><meta name="description" content="'+xml(description)+'"><link rel="canonical" href="'+xml(canonical)+'">'+
     '<meta property="og:title" content="'+xml(fullTitle)+'"><meta property="og:description" content="'+xml(description)+'"><meta property="og:url" content="'+xml(canonical)+'"><meta property="og:type" content="website"><meta property="og:site_name" content="Artisan Atlas">';
-  const schema = normalized==='/' ? '<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@graph':[{'@type':'Organization','@id':ORIGIN+'/#organization',name:'Artisan Atlas',url:ORIGIN+'/',logo:ORIGIN+'/bimi.svg',email:'origin@artisanatlas.in',telephone:'+916305396195'},{'@type':'WebSite',name:'Artisan Atlas',url:ORIGIN+'/',publisher:{'@id':ORIGIN+'/#organization'}}]})+'</script>' : '';
+  const schema = eligible && normalized==='/' ? '<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@graph':[{'@type':'Organization','@id':ORIGIN+'/#organization',name:'Artisan Atlas',url:ORIGIN+'/',logo:ORIGIN+'/bimi.svg',description:'Consent-led digital product passports and product provenance linking products, producers, materials and origins.',email:'origin@artisanatlas.in',telephone:'+916305396195',sameAs:['https://www.instagram.com/artisanatlas_in/']},{'@type':'WebSite','@id':ORIGIN+'/#website',name:'Artisan Atlas',url:ORIGIN+'/',publisher:{'@id':ORIGIN+'/#organization'}}]})+'</script>' : '';
   body=body.replace(/<head\b[^>]*>[\s\S]*?<\/head>/i, head=>head
     .replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi,'')
     .replace(/<meta\b[^>]*(?:name=["']description["']|property=["']og:(?:title|description|url|type|site_name)["'])[^>]*>/gi,'')
