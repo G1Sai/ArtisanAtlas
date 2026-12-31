@@ -176,3 +176,31 @@ test('additional authorized Search Console ownership file is served without losi
   const unknown='/google-not-authorized.html';
   assert.equal(await (await wrapped.fetch(req(unknown),env)).text(),'legacy:'+unknown);
 });
+
+
+test('retailer guide serves canonical static copy without upstream or D1',async()=>{
+  const path='/learn/retailer-provenance-checklist/';
+  const wrapped=bridgeLegacy({fetch:()=>{throw Error('No legacy needed')}},()=>{throw Error('No upstream needed')});
+  const r=await wrapped.fetch(req(path),env);
+  assert.equal(r.status,200);
+  assert.equal(r.headers.get('x-robots-tag'),null);
+  const body=await r.text();
+  assert.match(body,/From workshop to shop shelf/);
+  assert.match(body,/Illustrative example only/);
+  assert.match(body,/eur-lex\.europa\.eu\/eli\/reg\/2024\/1781\/oj/);
+  assert.match(body,/rel="canonical" href="https:\/\/artisanatlas\.in\/learn\/retailer-provenance-checklist\/"/);
+  assert.equal((body.match(/rel="canonical"/g)||[]).length,1);
+  assert.equal((await wrapped.fetch(req(path.slice(0,-1)),env)).headers.get('location'),path);
+  const head=await wrapped.fetch(req(path,{method:'HEAD'}),env);
+  assert.equal(head.status,200); assert.equal(await head.text(),'');
+  assert.equal((await wrapped.fetch(req(path+'?ref=test'),env)).headers.get('x-robots-tag'),'noindex, nofollow');
+  assert.equal((await wrapped.fetch(req(path,{method:'POST'}),env)).status,405);
+  const sitemap=await (await wrapped.fetch(req('/sitemap.xml'),env)).text();
+  assert.match(sitemap,/<loc>https:\/\/artisanatlas\.in\/learn\/retailer-provenance-checklist\/<\/loc>/);
+});
+test('the indexable homepage introduces the educational guide, not private pages',async()=>{
+  const wrapped=bridgeLegacy(legacy,async()=>new Response('<html><head><title>Old</title></head><body><main>Home</main></body></html>',{headers:{'Content-Type':'text/html','X-Robots-Tag':'noindex, nofollow'}}));
+  assert.match(await (await wrapped.fetch(req('/'),env)).text(),/href="\/learn\/retailer-provenance-checklist\/"/);
+  assert.doesNotMatch(await (await wrapped.fetch(req('/?q=test'),env)).text(),/aa-retailer-guide-heading/);
+  assert.doesNotMatch(await (await wrapped.fetch(req('/p/AA-PRD-EXAMPLE/'),env)).text(),/aa-retailer-guide-heading/);
+});

@@ -2,8 +2,10 @@
 // authoritative for existing, slashless URLs and legacy identifiers.
 // SEO is restricted to genuinely public informational pages. The Django staging
 // app remains noindex at its own hostname, and record/search URLs stay noindex.
+import { RETAILER_GUIDE_PATH, RETAILER_GUIDE_TITLE, RETAILER_GUIDE_DESCRIPTION, retailerGuide } from './retailer-guide.js';
 const ORIGIN = 'https://artisanatlas.in';
 const SEO = new Map([
+  [RETAILER_GUIDE_PATH, [RETAILER_GUIDE_TITLE, RETAILER_GUIDE_DESCRIPTION]],
   ['/', ['Digital Product Passports & Product Provenance', 'Explore Artisan Atlas, a consent-led digital product passport platform linking products, artisans, farmers, materials and origins.']],
   ['/about/', ['About Our Product Provenance Platform', 'Learn how Artisan Atlas connects documented product, producer, material and origin records in both directions, with appropriate consent.']],
   ['/pricing/', ['Digital Product Passport Pricing', 'See planned Artisan Atlas pricing and passport allowances. Public browsing is free and paid subscriptions are not yet available.']],
@@ -51,6 +53,10 @@ async function seoResponse(req,response) {
     .replace(/<meta\b[^>]*(?:name=["']description["']|property=["']og:(?:title|description|url|type|site_name)["'])[^>]*>/gi,'')
     .replace(/<link\b[^>]*rel=["']canonical["'][^>]*>/gi,'')
     .replace(/<\/head>/i, additions+schema+'</head>'));
+  if (eligible && normalized==='/' && !body.includes('href="'+RETAILER_GUIDE_PATH+'"')) {
+    const link = '<section class="section wrap" aria-labelledby="aa-retailer-guide-heading"><h2 id="aa-retailer-guide-heading">Start tracing one product.</h2><p><a href="'+RETAILER_GUIDE_PATH+'">Read our product provenance checklist for retailers and producers</a>.</p></section>';
+    body=body.replace(/<\/main>/i,link+'</main>');
+  }
   headers.delete('Content-Length'); headers.delete('Content-Encoding'); headers.delete('ETag');
   return new Response(body,{status:response.status,statusText:response.statusText,headers});
 }
@@ -104,6 +110,15 @@ export function bridgeLegacy(legacy, upstreamFetch = fetch) {
       if (url.origin === ORIGIN && ['/robots.txt','/sitemap.xml'].includes(path)) {
         const file = crawlerFile(path);
         return req.method === 'HEAD' ? new Response(null,{status:file.status,headers:file.headers}) : file;
+      }
+      // The educational guide is static public copy, not a private record.
+      // Serve it only on the canonical domain, without waking Django or D1.
+      if (url.origin === ORIGIN && path === RETAILER_GUIDE_PATH.slice(0,-1)) {
+        return new Response(null,{status:308,headers:{Location:RETAILER_GUIDE_PATH+url.search,'Cache-Control':'no-store'}});
+      }
+      if (url.origin === ORIGIN && path === RETAILER_GUIDE_PATH) {
+        const guide = new Response(req.method === 'HEAD' ? null : retailerGuide(),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'}});
+        return seoResponse(req,guide);
       }
       // Keep all existing detail routes on D1, including the illustrative demo.
       // Only newly issued Django IDs use /p/. Never fall back to D1 after a
