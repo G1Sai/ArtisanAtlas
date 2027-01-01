@@ -37,6 +37,7 @@ from .models import (
     ProducerProfile,
     Product,
     ProductBatch,
+    PublicEnquiry,
     ProvenanceEvent,
     Relationship,
     SupplierProfile,
@@ -766,3 +767,31 @@ class AssistantDraftAccessAdmin(NoDeleteAdmin):
                 action="assistant_access_changed",
                 details={"credential": str(obj.pk), "enabled": obj.enabled},
             )
+
+
+@admin.register(PublicEnquiry)
+class PublicEnquiryAdmin(admin.ModelAdmin):
+    """Private submissions only for explicitly permissioned MFA staff."""
+
+    list_display = ("id", "purpose", "created_at")
+    list_filter = ("purpose", "created_at")
+    actions = None
+    readonly_fields = (
+        "id", "purpose", "name", "email", "message", "craft_region",
+        "preferred_date", "party_size", "acknowledged_privacy", "created_at",
+    )
+
+    def has_view_permission(self, request, obj=None):
+        return staff_has_permission(request.user, "atlas.view_publicenquiry")
+
+    def has_module_permission(self, request):
+        return self.has_view_permission(request)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return staff_has_permission(request.user, "atlas.delete_publicenquiry")

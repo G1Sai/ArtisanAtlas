@@ -1366,3 +1366,40 @@ class AssistantDraftOperation(models.Model):
             ),
         ]
         indexes = [models.Index(fields=["credential", "created_at"])]
+
+
+class PublicEnquiry(models.Model):
+    """Private first-party enquiry received from the public contact channel."""
+
+    class Purpose(models.TextChoices):
+        GENERAL = "general", "General"
+        VISITOR = "experience-visitor", "Experience visitor"
+        HOST = "experience-host", "Experience host"
+        SALES = "sales", "Sales"
+        ENTERPRISE = "enterprise", "Enterprise quotation"
+        ARTISAN = "artisan", "Artisan onboarding"
+        FARMER = "farmer", "Farmer onboarding"
+        PARTNERSHIP = "partnership", "Partnership"
+        CORRECTION = "correction", "Provenance correction"
+        CONSENT = "consent-withdrawal", "Consent withdrawal"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    purpose = models.CharField(max_length=32, choices=Purpose.choices)
+    name = models.CharField(max_length=100)
+    email = models.EmailField(max_length=254)
+    message = models.TextField(max_length=2000)
+    craft_region = models.CharField(max_length=180, blank=True)
+    preferred_date = models.CharField(max_length=100, blank=True)
+    party_size = models.PositiveSmallIntegerField(null=True, blank=True)
+    acknowledged_privacy = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    def __str__(self):
+        return f"Enquiry {self.pk}"
+
+
+class PublicEnquiryRateBucket(models.Model):
+    """Serialize the global daily intake cap; contains no PII."""
+
+    day = models.DateField(primary_key=True)
+    count = models.PositiveIntegerField(default=0)

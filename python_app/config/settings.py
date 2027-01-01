@@ -224,3 +224,6 @@ ATLAS_EVIDENCE_PRIVATE_BACKEND_VERIFIED = (
     os.environ.get("ATLAS_EVIDENCE_PRIVATE_BACKEND_VERIFIED") == "1"
 )
 ATLAS_EVIDENCE_LOCAL_ROOT = os.environ.get("ATLAS_EVIDENCE_LOCAL_ROOT", "")
+
+# Public intake is explicitly opt-in after migration, deployment and receipt verification.
+ATLAS_PUBLIC_ENQUIRIES_ENABLED = os.environ.get("ATLAS_PUBLIC_ENQUIRIES_ENABLED") == "1"
