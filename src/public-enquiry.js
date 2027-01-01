@@ -6,6 +6,7 @@ const PURPOSES = new Map([
   ['farmer','Farmer onboarding'],['partnership','Institutional partnership'],['correction','Provenance correction'],
   ['consent-withdrawal','Consent withdrawal']
 ]);
+const CRAFTS = new Map([['woodcraft','Woodcraft'],['textiles','Textiles'],['pottery','Pottery']]);
 const escape = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const privacy='We use your details to reply. Please do not include sensitive personal or payment information.';
 const exactFields=new Set(['request_id','purpose','name','email','message','craft_region','preferred_date','party_size','acknowledged_privacy','website']);
@@ -37,13 +38,14 @@ export function linkEnquiries(html) {
 function page(values={},error='',receipt=''){
   const purpose=PURPOSES.has(values.purpose)?values.purpose:'general';
   const id=uuid.test(values.request_id || '')?values.request_id:crypto.randomUUID();
-  const title=receipt?'Message sent':purpose==='general'?'Contact us':PURPOSES.get(purpose);
+  const craft=purpose==='experience-visitor'&&[...CRAFTS.values()].includes(values.craft_region)?values.craft_region:'';
+  const title=receipt?'Message sent':craft?'Enquire about '+craft.toLowerCase():purpose==='general'?'Contact us':PURPOSES.get(purpose);
   const hints={'experience-visitor':'Tell us where and when you’d like to visit, and how many people are coming.','experience-host':'Tell us about your craft and where you are based.','correction':'Include the passport ID or link and what needs correcting.','consent-withdrawal':'Include the passport ID or link and the information you want removed.'};
   const field=(name,label,max,type,autocomplete)=>'<label for="'+name+'">'+label+'</label><input id="'+name+'" name="'+name+'" type="'+type+'" autocomplete="'+autocomplete+'" maxlength="'+max+'" value="'+escape(values[name])+'" required>';
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>'+escape(title)+' | Artisan Atlas</title><link rel="stylesheet" href="/experiences.css?v=enquiry2"><link rel="icon" href="/bimi.svg"></head><body><a class="skip" href="#main-content">Skip to content</a><header class="site-header"><div class="container header-inner"><a class="brand" href="/" aria-label="Artisan Atlas home"><img src="/bimi.svg" alt="" width="44" height="44"><span>ARTISAN <em>ATLAS</em><small>TRACE · DISCOVER · PRESERVE</small></span></a><nav aria-label="Main navigation"><a href="/">Home</a><a href="/experiences/">Experiences</a></nav></div></header><main id="main-content" class="container calls enquiry-form"><h1>'+escape(title)+'</h1>'+
   (receipt?'<p>Your message has been saved. Thank you for getting in touch.</p><details><summary>Reference number</summary><p>'+escape(receipt)+'</p></details><p><a class="button" href="/">Return home</a></p>':
   '<p>Send us a message and we’ll reply by email.</p>'+(error?'<p role="alert" class="notice">'+escape(error)+'</p>':'')+
-  '<form class="card" action="/enquire/" method="post"><input type="hidden" name="request_id" value="'+escape(id)+'"><input type="hidden" name="purpose" value="'+purpose+'"><input type="hidden" name="acknowledged_privacy" value="yes"><p>'+
+  '<form class="card" action="/enquire/" method="post"><input type="hidden" name="request_id" value="'+escape(id)+'"><input type="hidden" name="purpose" value="'+purpose+'">'+(craft?'<input type="hidden" name="craft_region" value="'+escape(craft)+'">':'')+'<input type="hidden" name="acknowledged_privacy" value="yes"><p>'+
   field('name','Name',100,'text','name')+'</p><p>'+field('email','Email',254,'email','email')+'</p><p><label for="message">Message</label>'+(hints[purpose]?'<small id="message-hint">'+escape(hints[purpose])+'</small>':'')+'<textarea id="message" name="message" required maxlength="2000" rows="4"'+(hints[purpose]?' aria-describedby="message-hint"':'')+'>'+escape(values.message)+'</textarea></p><div hidden aria-hidden="true"><label for="website">Leave blank</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div><p class="fine" id="privacy-note">'+privacy+' By sending, you acknowledge our <a href="/privacy/">privacy notice</a>.</p><p><button type="submit" aria-describedby="privacy-note">Send message</button></p></form>')+
   '<p class="fine">Email: <a href="mailto:origin@artisanatlas.in">origin@artisanatlas.in</a> · <a href="tel:+916305396195">+91 63053 96195</a></p></main></body></html>';
 
@@ -59,7 +61,7 @@ async function readBounded(req){
 export async function handleEnquiry(req, upstreamFetch, upstreamOrigin){
   const url=new URL(req.url);
   if(req.method==='GET'||req.method==='HEAD'){
-    const body=page({purpose:url.searchParams.get('purpose')});
+    const body=page({purpose:url.searchParams.get('purpose'),craft_region:CRAFTS.get(url.searchParams.get('craft'))});
     return response(req.method==='HEAD'?null:body);
   }
   if(req.method!=='POST')return new Response('Method not allowed',{status:405,headers:{Allow:'GET, HEAD, POST','Cache-Control':'no-store','X-Robots-Tag':'noindex'}});

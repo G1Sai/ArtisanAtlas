@@ -232,6 +232,8 @@ test('Experiences pre-launch page is a canonical static route without personal d
   const body=await get.text();
   assert.match(body,/Learn the craft/);
   assert.match(body,/ENQUIRIES OPEN/);
+  assert.match(body,/mailto:origin@artisanatlas\.in/);
+  assert.match(body,/href="\/enquire\/\?purpose=experience-visitor&amp;craft=woodcraft"/);
   assert.match(body,/A suitable host, schedule and cost are confirmed/);
   assert.match(body,/before you book/);
   assert.doesNotMatch(body,/pilot|illustrative|sample session/i);
@@ -294,6 +296,9 @@ test('website enquiry form is private and preselects purpose',async()=>{
   assert.match(body,/By sending, you acknowledge our/);
   assert.match(body,/autocomplete="name"/);
   assert.match(body,/autocomplete="email"/);
+  const craft=await (await wrapped.fetch(req('/enquire/?purpose=experience-visitor&craft=woodcraft'),env)).text();
+  assert.match(craft,/Enquire about woodcraft/);
+  assert.match(craft,/type="hidden" name="craft_region" value="Woodcraft"/);
   assert.match(body,/name="email"[^>]*required/);
   assert.match(body,/action="\/enquire\/" method="post"/);
   assert.match(body,/mailto:origin@artisanatlas\.in/);
