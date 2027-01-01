@@ -222,3 +222,39 @@ test('IndexNow proof serves only the authorized public canonical root filename',
   const sitemap=await (await wrapped.fetch(req('/sitemap.xml'),env)).text();
   assert.doesNotMatch(sitemap,/5898783fddc213a0d9630abd89925f9d/);
 });
+
+test('Experiences pre-launch page is a canonical static route without personal data or payments',async()=>{
+  const path='/experiences/';
+  const wrapped=bridgeLegacy({fetch:()=>{throw Error('No legacy needed')}},()=>{throw Error('No upstream needed')});
+  const get=await wrapped.fetch(req(path),env);
+  assert.equal(get.status,200);
+  assert.equal(get.headers.get('x-robots-tag'),null);
+  const body=await get.text();
+  assert.match(body,/Learn the craft/);
+  assert.match(body,/PRE-LAUNCH PILOT/);
+  assert.match(body,/Workshops are not yet available for booking/);
+  assert.match(body,/no commitment to participate or guarantee of income/i);
+  assert.match(body,/mailto:origin@artisanatlas\.in\?subject=Artisan%20Atlas%20Experiences/);
+  assert.doesNotMatch(body,/<form|checkout|type="password"/i);
+  assert.match(body,/rel="canonical" href="https:\/\/artisanatlas\.in\/experiences\/"/);
+  assert.equal((body.match(/rel="canonical"/g)||[]).length,1);
+  const css=await wrapped.fetch(req('/experiences.css'),env);
+  assert.equal(css.headers.get('content-type'),'text/css; charset=utf-8');
+  assert.match(await css.text(),/@media\(max-width:760px\)/);
+  assert.equal((await wrapped.fetch(req(path.slice(0,-1)),env)).headers.get('location'),path);
+  const head=await wrapped.fetch(req(path,{method:'HEAD'}),env);
+  assert.equal(head.status,200); assert.equal(await head.text(),'');
+  assert.equal((await wrapped.fetch(req(path+'?ref=test'),env)).headers.get('x-robots-tag'),'noindex, nofollow');
+  assert.equal((await wrapped.fetch(req(path,{method:'POST'}),env)).status,405);
+  const sitemap=await (await wrapped.fetch(req('/sitemap.xml'),env)).text();
+  assert.match(sitemap,/<loc>https:\/\/artisanatlas\.in\/experiences\/<\/loc>/);
+  assert.doesNotMatch(sitemap,/experiences\.css/);
+});
+test('homepage navigation and main content link to Experiences without indexing private pages',async()=>{
+  const wrapped=bridgeLegacy(legacy,async()=>new Response('<html><head><title>Old</title></head><body><nav><a href="/about/">About</a></nav><main>Home</main></body></html>',{headers:{'Content-Type':'text/html','X-Robots-Tag':'noindex, nofollow'}}));
+  const body=await (await wrapped.fetch(req('/'),env)).text();
+  assert.match(body,/<nav>[\s\S]*href="\/experiences\/"[\s\S]*<\/nav>/);
+  assert.match(body,/aa-experiences-heading/);
+  assert.doesNotMatch(await (await wrapped.fetch(req('/?q=test'),env)).text(),/aa-experiences-heading/);
+  assert.doesNotMatch(await (await wrapped.fetch(req('/p/AA-PRD-EXAMPLE/'),env)).text(),/aa-experiences-heading/);
+});
