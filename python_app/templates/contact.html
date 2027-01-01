@@ -1,21 +1,13 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="intro">
-  <p class="eyebrow">Get in touch</p>
-  <h1>Connect with Artisan Atlas.</h1>
-  <p class="lead">For enquiries, partnerships, producer participation, provenance corrections and consent withdrawal.</p>
+  <h1>Contact Artisan Atlas</h1>
+  <p class="lead">Questions about passports, experiences or working together? Send us a message.</p>
+  <a class="button" href="/enquire/?purpose=general">Send a message</a>
 </section>
 <section class="panel">
-  <h2>Sai Masavarapu</h2>
-  <p><a href="mailto:origin@artisanatlas.in">origin@artisanatlas.in</a></p>
-  <p>Telephone: <a href="tel:+916305396195">+91 63053 96195</a>.</p>
-  <p>Please do not send sensitive identity documents or confidential evidence by email. For corrections or withdrawal, include the affected public passport identifier or URL and a brief description.</p>
-</section>
-<section class="section" aria-label="Enquiry types">
-  <div class="grid">
-    {% for title, subject, description in contact_options %}
-    <article><h2>{{ title }}</h2><p>{{ description }}</p><a class="button button-secondary" href="mailto:origin@artisanatlas.in?subject={{ subject|urlencode }}">Email about {{ title|lower }}</a></article>
-    {% endfor %}
-  </div>
+  <h2>Other ways to reach us</h2>
+  <p>Sai Masavarapu<br><a href="mailto:origin@artisanatlas.in">origin@artisanatlas.in</a><br>Telephone: <a href="tel:+916305396195">+91 63053 96195</a></p>
+  <p><a href="/enquire/?purpose=correction">Report a provenance correction</a> · <a href="/enquire/?purpose=consent-withdrawal">Withdraw consent</a></p>
 </section>
 {% endblock %}

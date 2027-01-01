@@ -54,8 +54,8 @@
   {% else %}
   <div class="empty-state">
     <h2>No matching public passports.</h2>
-    <p>Adjust your filters or come back as more records are published.</p>
-    <a class="text-link" href="{% url 'directory' %}">Explore all public records</a>
+    <p>Try a different search or enter the passport ID printed on your product.</p>
+    <a class="text-link" href="{% url 'trace' %}">Find a passport by ID</a>
   </div>
   {% endif %}
   {% if pagination.has_other_pages %}

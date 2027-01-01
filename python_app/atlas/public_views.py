@@ -65,10 +65,10 @@ CATEGORY_LABELS = {
 }
 INFO_PAGES = {
     "about": ("About Our Product Provenance Platform", "A consent-led platform connecting products, people, materials and places."),
-    "pricing": ("Digital Product Passport Pricing", "Introductory Artisan Atlas rates and planned passport allowances."),
+    "pricing": ("Digital Product Passport Pricing", "Introductory Artisan Atlas rates and passport allowances."),
     "sales": (
         "Provenance for Cooperatives, Producers & Retailers",
-        "Discuss digital product passport early access for artisans, farmer producer organisations, cooperatives, suppliers and retailers.",
+        "Discuss digital product passports for artisans, farmer producer organisations, cooperatives, suppliers and retailers.",
     ),
     "contact": ("Contact", "Contact Sai Masavarapu at origin@artisanatlas.in or +91 63053 96195."),
     "impact": (
@@ -77,9 +77,9 @@ INFO_PAGES = {
     ),
     "privacy": (
         "Privacy & consent",
-        "Read the current pre-launch privacy and consent information.",
+        "Read our privacy and consent information.",
     ),
-    "terms": ("Terms", "Early-access terms information and commercial availability."),
+    "terms": ("Terms", "Public passport usage and commercial enquiries."),
     "verification": (
         "Verification methodology",
         "Understand issuance, supporting claims and their limitations.",

@@ -1,18 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="intro">
-  <p class="eyebrow">Trust by design</p>
-  <h1>Privacy &amp; consent.</h1>
-  <p class="lead">Public records should disclose only information appropriate for publication.</p>
-</section>
+<section class="intro"><h1>Privacy &amp; consent</h1><p class="lead">How we handle enquiries and public passport information.</p></section>
 <section class="prose">
-  <p class="notice">This is a pre-launch privacy information notice, not a final legal policy. A production privacy policy requires legal review before deployment.</p>
-  <h2>Public discovery</h2>
-  <p>Browsing public passports does not require an account. Hosting infrastructure may process technical request logs. This version does not collect enquiries through website forms or accept payments.</p>
+  <h2>Browsing and enquiries</h2>
+  <p>Public browsing does not require an account. Hosting infrastructure may process technical request logs. When you contact us online, your name, email and message are stored privately for authorised staff to respond. Please do not include identity documents, confidential records or payment details.</p>
   <h2>Publication and consent</h2>
-  <p>Identifiable producer information should only be published with appropriate permission. A published record is not an entitlement to reproduce or redistribute personal information. Supporting evidence and identity documents should remain private except where specifically approved for public disclosure.</p>
+  <p>Identifiable producer information is published with appropriate permission. Supporting evidence and identity documents remain private unless specifically approved for disclosure.</p>
   <h2>Corrections and withdrawal</h2>
-  <p>To request a correction or withdrawal of permission, email <a href="mailto:origin@artisanatlas.in?subject=Artisan%20Atlas%20consent%20withdrawal">origin@artisanatlas.in</a> with the affected public passport identifier and a brief description. Do not email sensitive identity documents.</p>
-  <p><a href="{% url 'info' 'contact' %}">Contact details and enquiry options</a></p>
+  <p>Request a <a href="/enquire/?purpose=correction">correction</a> or <a href="/enquire/?purpose=consent-withdrawal">withdrawal of consent</a>. Include the affected public passport ID and a brief description. For other privacy questions, <a href="/enquire/">send us a message</a> or email <a href="mailto:origin@artisanatlas.in">origin@artisanatlas.in</a>.</p>
 </section>
 {% endblock %}

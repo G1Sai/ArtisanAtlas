@@ -29,11 +29,11 @@
       <nav aria-label="Main navigation">
         <a href="{% url 'trace' %}">Trace</a>
         <a href="{% url 'directory' %}">Explore</a>
-        <a href="{% url 'categories' %}">Categories</a>
+        <a href="/experiences/">Experiences</a>
         <a href="{% url 'info' 'about' %}">About</a>
-        <a href="{% url 'info' 'impact' %}">Impact</a>
+
         <a href="{% url 'info' 'pricing' %}">Pricing</a>
-        <a href="{% url 'info' 'contact' %}">Contact</a>
+        <a href="/enquire/">Contact</a>
       </nav>
     </div>
   </header>
@@ -45,7 +45,7 @@
       <div>
         <a class="brand" href="{% url 'home' %}">ARTISAN ATLAS<small>TRACE · DISCOVER · PRESERVE</small></a>
         <p>Know your product. Know its story.</p>
-        <a href="mailto:origin@artisanatlas.in">origin@artisanatlas.in</a><br>
+        <a href="/enquire/?purpose=general">Send us a message</a><br><a href="mailto:origin@artisanatlas.in">origin@artisanatlas.in</a><br>
         <a href="tel:+916305396195">+91 63053 96195</a>
       </div>
       <nav aria-label="Explore the atlas">
@@ -62,13 +62,13 @@
       <nav aria-label="Company and policies">
         <h2>Artisan Atlas</h2>
         <a href="{% url 'info' 'sales' %}">Sales &amp; partnerships</a>
-        <a href="{% url 'info' 'contact' %}">Contact</a>
+        <a href="/enquire/">Contact</a>
         <a href="{% url 'info' 'privacy' %}">Privacy &amp; consent</a>
         <a href="{% url 'info' 'terms' %}">Terms</a>
         <a href="{% url 'info' 'verification' %}">Verification methodology</a>
       </nav>
     </div>
-    <div class="wrap footer-note"><p>India-focused · Community-first · Early access</p></div>
+    <div class="wrap footer-note"><p>India-focused · Community-first</p></div>
   </footer>
 </body>
 </html>

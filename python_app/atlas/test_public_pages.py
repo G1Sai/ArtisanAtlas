@@ -163,18 +163,18 @@ class PublicPagesTests(TestCase):
             "+91 63053 96195",
             'href="tel:+916305396195"',
             'href="mailto:origin@artisanatlas.in"',
-            "General enquiries",
-            "Sales enquiries",
-            "Enterprise quotations",
-            "Artisan onboarding",
-            "Farmer onboarding",
-            "Institutional partnerships",
-            "Provenance corrections",
-            "Consent withdrawal",
+            'href="/enquire/?purpose=general"',
+            'href="/enquire/?purpose=correction"',
+            'href="/enquire/?purpose=consent-withdrawal"',
         ):
             self.assertContains(contact, text)
         self.assertNotContains(contact, "<form")
         self.assertNotContains(contact, "To be added later")
+        for path in ("/", "/pricing/", "/sales/", "/privacy/", "/terms/", "/impact/", "/verification/"):
+            response = self.client.get(path)
+            for filler in ("pre-launch", "when implemented", "must first be implemented", "target verification framework", "production terms of use remain subject"):
+                self.assertNotContains(response, filler)
+            self.assertContains(response, 'href="/enquire/')
         for path in ("/", "/pricing/", "/sales/", "/terms/", "/privacy/", "/products/"):
             response = self.client.get(path)
             self.assertContains(response, 'href="tel:+916305396195"')

@@ -7,7 +7,7 @@
     <p class="lead">From farm produce to woodcraft, textiles and beyond. Discover the people, materials and places behind what you buy.</p>
     <div class="actions">
       <a class="button button-gold" href="{% url 'trace' %}">Trace a passport</a>
-      <a class="button button-outline" href="{% url 'directory' %}">Explore the atlas</a>
+      <a class="button button-outline" href="/enquire/?purpose=sales">Get a product passport</a>
     </div>
   </div>
   <div class="hero-mark">
@@ -42,13 +42,13 @@
 <section class="section">
   <p class="eyebrow">One atlas, many industries</p>
   <h2>Beyond textiles.</h2>
-  <p class="lead">Each category has its own provenance story, without unnecessary fields or assumptions.</p>
+  <p class="lead">Explore provenance across crafts, food and agriculture.</p>
   {% include "partials/category_cards.html" %}
 </section>
 <section class="mission-panel">
   <p class="eyebrow">Purpose beyond provenance</p>
   <h2>Preserve what matters.</h2>
   <p>Our mission is to make producers more visible, support community upliftment and keep craftsmanship alive across generations.</p>
-  <div class="actions"><a class="button" href="{% url 'info' 'impact' %}">Our mission</a><a class="text-link" href="{% url 'info' 'sales' %}">Partner with us</a></div>
+  <div class="actions"><a class="button" href="{% url 'info' 'impact' %}">Our mission</a><a class="text-link" href="/enquire/?purpose=partnership">Partner with us</a></div>
 </section>
 {% endblock %}

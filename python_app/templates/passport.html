@@ -24,6 +24,6 @@
   {% for claim in claims %}
     <article class="card"><strong>{{ claim.status }}</strong><p>{{ claim.text }}</p><p>{{ claim.summary }}</p></article>
   {% empty %}<p>No reviewed claims published. Issuance is not certification.</p>{% endfor %}
-  <p><a href="mailto:origin@artisanatlas.in?subject=Provenance%20correction%20or%20consent%20withdrawal">Report a correction or consent concern</a></p>
+  <p><a href="/enquire/?purpose=correction">Report a correction or consent concern</a></p>
 </section>
 {% endblock %}
