@@ -233,7 +233,8 @@ test('Experiences pre-launch page is a canonical static route without personal d
   assert.match(body,/Learn the craft/);
   assert.match(body,/ENQUIRIES OPEN/);
   assert.match(body,/A suitable host, schedule and cost are confirmed/);
-  assert.match(body,/no commitment to participate or guarantee of income/i);
+  assert.match(body,/before you book/);
+  assert.doesNotMatch(body,/pilot|illustrative|sample session/i);
   assert.match(body,/href="\/enquire\/\?purpose=experience-visitor"/);
   assert.doesNotMatch(body,/<form|checkout|type="password"/i);
   assert.match(body,/rel="canonical" href="https:\/\/artisanatlas\.in\/experiences\/"/);
@@ -287,7 +288,12 @@ test('website enquiry form is private and preselects purpose',async()=>{
   assert.equal(get.status,200);
   assert.equal(get.headers.get('x-robots-tag'),'noindex, nofollow');
   const body=await get.text();
-  assert.match(body,/value="experience-host" selected/);
+  assert.match(body,/type="hidden" name="purpose" value="experience-host"/);
+  assert.equal((body.match(/ required(?:[ >])/g)||[]).length,3);
+  assert.doesNotMatch(body,/name="(?:craft_region|preferred_date|party_size)"|<select|type="checkbox"/);
+  assert.match(body,/By sending, you acknowledge our/);
+  assert.match(body,/autocomplete="name"/);
+  assert.match(body,/autocomplete="email"/);
   assert.match(body,/name="email"[^>]*required/);
   assert.match(body,/action="\/enquire\/" method="post"/);
   assert.match(body,/mailto:origin@artisanatlas\.in/);
@@ -322,7 +328,7 @@ test('public enquiry CTA rewriting retains visible business email',async()=>{
   const html=await (await wrapped.fetch(req('/contact/'),env)).text();
   assert.match(html,/href="\/enquire\/\?purpose=sales"/);
   assert.match(html,/href="mailto:origin@artisanatlas\.in">origin@artisanatlas\.in/);
-  assert.match(html,/Open our enquiry form/);
+  assert.match(html,/Send a sales enquiry/);
 });
 
 test('each informational page without an email CTA still offers the online form',async()=>{

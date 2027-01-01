@@ -11,13 +11,13 @@ const SEO = new Map([
   [RETAILER_GUIDE_PATH, [RETAILER_GUIDE_TITLE, RETAILER_GUIDE_DESCRIPTION]],
   ['/', ['Digital Product Passports & Product Provenance', 'Explore Artisan Atlas, a consent-led digital product passport platform linking products, artisans, farmers, materials and origins.']],
   ['/about/', ['About Our Product Provenance Platform', 'Learn how Artisan Atlas connects documented product, producer, material and origin records in both directions, with appropriate consent.']],
-  ['/pricing/', ['Digital Product Passport Pricing', 'See planned Artisan Atlas pricing and passport allowances. Public browsing is free and paid subscriptions are not yet available.']],
-  ['/sales/', ['Provenance for Cooperatives, Producers & Retailers', 'Discuss early access to digital product passports for artisans, farmer producer organisations, cooperatives, suppliers, brands and retailers.']],
+  ['/pricing/', ['Digital Product Passport Pricing', 'See Artisan Atlas passport rates, free public browsing and enquire about producer and business access.']],
+  ['/sales/', ['Provenance for Cooperatives, Producers & Retailers', 'Discuss digital product passports for artisans, farmer producer organisations, cooperatives, suppliers, brands and retailers.']],
   ['/contact/', ['Contact Artisan Atlas', 'Contact Artisan Atlas about product provenance, producer participation, institutional partnerships, corrections or consent withdrawal.']],
   ['/impact/', ['Community Impact & Artisan Visibility', 'Learn about Artisan Atlas’s mission to support artisan visibility, community upliftment and craftsmanship preservation.']],
   ['/verification/', ['Product Passport Verification Methodology', 'Understand documented claims, verification scope and why issuing a digital product passport is not certification or proof of authenticity.']],
-  ['/privacy/', ['Privacy & Consent', 'Read Artisan Atlas’s early-access privacy and consent information and how to request a correction or withdrawal.']],
-  ['/terms/', ['Early Access Terms', 'Read Artisan Atlas’s current early-access availability and terms information; commercial activation is not yet available.']],
+  ['/privacy/', ['Privacy & Consent', 'Read Artisan Atlas’s privacy and consent information and how to request a correction or withdrawal.']],
+  ['/terms/', ['Terms of Use', 'Read about public passport usage, commercial enquiries and the scope of provenance information.']],
 ]);
 const xml = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function crawlerFile(path) {
@@ -60,15 +60,15 @@ async function seoResponse(req,response) {
     const link = '<section class="section wrap" aria-labelledby="aa-retailer-guide-heading"><h2 id="aa-retailer-guide-heading">Start tracing one product.</h2><p><a href="'+RETAILER_GUIDE_PATH+'">Read our product provenance checklist for retailers and producers</a>.</p></section>';
     body=body.replace(/<\/main>/i,link+'</main>');
   }
-  if (eligible && normalized==='/' && !body.includes('href="'+EXPERIENCES_PATH+'"')) {
-    const experienceLink = '<section class="section wrap" aria-labelledby="aa-experiences-heading"><h2 id="aa-experiences-heading">Meet the maker. Learn the craft.</h2><p>We are exploring artisan-led craft learning visits in India. <a href="'+EXPERIENCES_PATH+'">Discover Artisan Atlas Experiences and express interest</a>.</p></section>';
-    body=body.replace(/<nav\b[^>]*>[\s\S]*?<\/nav>/i,nav=>nav.replace(/<\/nav>/i,'<a href="'+EXPERIENCES_PATH+'">Experiences</a></nav>'));
+  if (eligible && normalized==='/' && !body.includes('id="aa-experiences-heading"')) {
+    const experienceLink = '<section class="section wrap" aria-labelledby="aa-experiences-heading"><h2 id="aa-experiences-heading">Meet the maker. Learn the craft.</h2><p><a href="'+EXPERIENCES_PATH+'">Explore artisan-led craft visits in India</a>.</p></section>';
+    if (!body.includes('href="'+EXPERIENCES_PATH+'"')) body=body.replace(/<nav\b[^>]*>[\s\S]*?<\/nav>/i,nav=>nav.replace(/<\/nav>/i,'<a href="'+EXPERIENCES_PATH+'">Experiences</a></nav>'));
     body=body.replace(/<\/main>/i,experienceLink+'</main>');
   }
   if (metadata && normalized==='/privacy/') {
     body=body.replace('This version does not collect enquiries through website forms or accept payments.','Our enquiry form stores the information you submit for authorised staff to respond privately. We do not accept payments through this form.').replace('This release does not collect enquiries through website forms or accept payments.','Our enquiry form stores the information you submit for authorised staff to respond privately. We do not accept payments through this form.');
   }
-  if (metadata) body=linkEnquiries(body,normalized==='/contact/');
+  if (metadata) body=linkEnquiries(body);
   headers.delete('Content-Length'); headers.delete('Content-Encoding'); headers.delete('ETag');
   return new Response(body,{status:response.status,statusText:response.statusText,headers});
 }
