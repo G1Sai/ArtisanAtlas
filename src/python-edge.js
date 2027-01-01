@@ -98,6 +98,11 @@ export function bridgeLegacy(legacy, upstreamFetch = fetch) {
       if (!['GET','HEAD'].includes(req.method)) {
         return new Response('Method not allowed', {status:405,headers:{Allow:'GET, HEAD','Cache-Control':'no-store'}});
       }
+      // Future Experiences custom domains are redirect-only aliases. No path,
+      // query, credential, private route, or upstream request is forwarded.
+      if (['experience.artisanatlas.in','experiences.artisanatlas.in'].includes(url.hostname)) {
+        return new Response(null,{status:308,headers:{Location:ORIGIN+EXPERIENCES_PATH,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
+      }
       // Canonicalize only the two owned public hostnames. Never forward a
       // private/admin request upstream; the normal route allowlist still applies.
       if (['artisanatlas.in','www.artisanatlas.in'].includes(url.hostname) && url.origin !== ORIGIN) {
