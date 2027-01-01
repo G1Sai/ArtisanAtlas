@@ -204,3 +204,21 @@ test('the indexable homepage introduces the educational guide, not private pages
   assert.doesNotMatch(await (await wrapped.fetch(req('/?q=test'),env)).text(),/aa-retailer-guide-heading/);
   assert.doesNotMatch(await (await wrapped.fetch(req('/p/AA-PRD-EXAMPLE/'),env)).text(),/aa-retailer-guide-heading/);
 });
+
+test('IndexNow proof serves only the authorized public canonical root filename',async()=>{
+  const path='/5898783fddc213a0d9630abd89925f9d.txt';
+  const wrapped=bridgeLegacy(legacy,()=>{throw Error('No upstream needed')});
+  const get=await wrapped.fetch(req(path),env);
+  assert.equal(get.status,200);
+  assert.equal(await get.text(),'5898783fddc213a0d9630abd89925f9d');
+  assert.equal(get.headers.get('content-type'),'text/plain; charset=utf-8');
+  assert.equal(get.headers.get('x-robots-tag'),'noindex');
+  const head=await wrapped.fetch(req(path,{method:'HEAD'}),env);
+  assert.equal(head.status,200);
+  assert.equal(await head.text(),'');
+  assert.equal((await wrapped.fetch(req(path,{method:'POST'}),env)).status,405);
+  assert.equal((await wrapped.fetch(new Request('https://www.artisanatlas.in'+path),env)).headers.get('location'),'https://artisanatlas.in'+path);
+  assert.equal(await (await wrapped.fetch(req('/not-indexnow.txt'),env)).text(),'legacy:/not-indexnow.txt');
+  const sitemap=await (await wrapped.fetch(req('/sitemap.xml'),env)).text();
+  assert.doesNotMatch(sitemap,/5898783fddc213a0d9630abd89925f9d/);
+});
