@@ -258,3 +258,25 @@ test('homepage navigation and main content link to Experiences without indexing 
   assert.doesNotMatch(await (await wrapped.fetch(req('/?q=test'),env)).text(),/aa-experiences-heading/);
   assert.doesNotMatch(await (await wrapped.fetch(req('/p/AA-PRD-EXAMPLE/'),env)).text(),/aa-experiences-heading/);
 });
+
+test('future Experiences custom domains are redirect-only and never forward requests',async()=>{
+  const wrapped=bridgeLegacy({fetch:()=>{throw Error('No legacy needed')}},()=>{throw Error('No upstream needed')});
+  for(const host of ['experience.artisanatlas.in','experiences.artisanatlas.in']){
+    for(const path of ['/','/experiences/','/admin/?token=private','/p/PRIVATE/','/robots.txt']){
+      for(const method of ['GET','HEAD']){
+        const response=await wrapped.fetch(new Request('https://'+host+path,{method}),env);
+        assert.equal(response.status,308);
+        assert.equal(response.headers.get('location'),'https://artisanatlas.in/experiences/');
+        assert.equal(await response.text(),'');
+      }
+      assert.equal((await wrapped.fetch(new Request('https://'+host+path,{method:'POST'}),env)).status,405);
+    }
+  }
+  const primary=await wrapped.fetch(req('/experiences/'),env);
+  assert.equal(primary.status,200);
+  assert.equal(primary.headers.get('location'),null);
+  const www=await wrapped.fetch(new Request('https://www.artisanatlas.in/experiences/'),env);
+  assert.equal(www.headers.get('location'),'https://artisanatlas.in/experiences/');
+  const robots=await wrapped.fetch(req('/robots.txt'),env);
+  assert.match(await robots.text(),/Disallow: \/admin\//);
+});
