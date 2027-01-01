@@ -28,7 +28,8 @@ export function linkEnquiries(html, insertContact=false) {
     let subject; try{subject=decodeURIComponent(encoded)}catch{subject=''}
     return prefix+'href='+q+ENQUIRY_PATH+'?purpose='+mailSubjectPurpose(subject)+q+suffix+label;
   }).replace(/>Email us</gi,'>Send an enquiry<').replace(/>Email sales</gi,'>Send a sales enquiry<').replace(/>Email about /gi,'>Enquire about ');
-  if(insertContact&&!out.includes('id="aa-contact-form"')){
+  out=out.replace('To request a correction or withdrawal of permission, email ', 'For a <a href="/enquire/?purpose=correction">provenance correction</a> or <a href="/enquire/?purpose=consent-withdrawal">consent withdrawal</a>, use our online forms, or email ');
+  if((insertContact||!/href=["']\/enquire\//i.test(out))&&!out.includes('id="aa-contact-form"')){
     out=out.replace(/<\/main>/i,'<section class="section wrap" id="aa-contact-form"><h2>Write to us online</h2><p><a class="button" href="/enquire/?purpose=general">Open our enquiry form</a></p><p>Prefer email? <a href="mailto:origin@artisanatlas.in">origin@artisanatlas.in</a></p></section></main>');
   }
   return out;

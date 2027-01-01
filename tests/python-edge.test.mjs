@@ -324,3 +324,19 @@ test('public enquiry CTA rewriting retains visible business email',async()=>{
   assert.match(html,/href="mailto:origin@artisanatlas\.in">origin@artisanatlas\.in/);
   assert.match(html,/Open our enquiry form/);
 });
+
+test('each informational page without an email CTA still offers the online form',async()=>{
+  const wrapped=bridgeLegacy(legacy,async()=>new Response('<html><head><title>Old</title></head><body><main><p>Contact us</p></main><footer><a href="mailto:origin@artisanatlas.in">origin@artisanatlas.in</a></footer></body></html>',{headers:{'Content-Type':'text/html','X-Robots-Tag':'noindex, nofollow'}}));
+  for(const path of ['/','/impact/','/about/','/verification/']) {
+    const html=await (await wrapped.fetch(req(path),env)).text();
+    assert.match(html,/href="\/enquire\/\?purpose=general"/);
+    assert.match(html,/href="mailto:origin@artisanatlas\.in">origin@artisanatlas\.in/);
+  }
+});
+test('privacy page provides specific direct forms while keeping address visible',async()=>{
+  const wrapped=bridgeLegacy(legacy,async()=>new Response('<html><head><title>Old</title></head><body><main><p>To request a correction or withdrawal of permission, email <a href="mailto:origin@artisanatlas.in?subject=Artisan%20Atlas%20consent%20withdrawal">origin@artisanatlas.in</a>.</p></main></body></html>',{headers:{'Content-Type':'text/html','X-Robots-Tag':'noindex, nofollow'}}));
+  const html=await (await wrapped.fetch(req('/privacy/'),env)).text();
+  assert.match(html,/href="\/enquire\/\?purpose=correction"/);
+  assert.match(html,/href="\/enquire\/\?purpose=consent-withdrawal"/);
+  assert.match(html,/mailto:origin@artisanatlas\.in/);
+});
