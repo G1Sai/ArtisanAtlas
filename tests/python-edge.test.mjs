@@ -231,8 +231,8 @@ test('Experiences pre-launch page is a canonical static route without personal d
   assert.equal(get.headers.get('x-robots-tag'),null);
   const body=await get.text();
   assert.match(body,/Learn the craft/);
-  assert.match(body,/PRE-LAUNCH PILOT/);
-  assert.match(body,/Workshops are not yet available for booking/);
+  assert.match(body,/ENQUIRIES OPEN/);
+  assert.match(body,/A suitable host, schedule and cost are confirmed/);
   assert.match(body,/no commitment to participate or guarantee of income/i);
   assert.match(body,/mailto:origin@artisanatlas\.in\?subject=Artisan%20Atlas%20Experiences/);
   assert.doesNotMatch(body,/<form|checkout|type="password"/i);
