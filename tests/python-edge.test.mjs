@@ -234,7 +234,7 @@ test('Experiences pre-launch page is a canonical static route without personal d
   assert.match(body,/ENQUIRIES OPEN/);
   assert.match(body,/A suitable host, schedule and cost are confirmed/);
   assert.match(body,/no commitment to participate or guarantee of income/i);
-  assert.match(body,/mailto:origin@artisanatlas\.in\?subject=Artisan%20Atlas%20Experiences/);
+  assert.match(body,/href="\/enquire\/\?purpose=experience-visitor"/);
   assert.doesNotMatch(body,/<form|checkout|type="password"/i);
   assert.match(body,/rel="canonical" href="https:\/\/artisanatlas\.in\/experiences\/"/);
   assert.equal((body.match(/rel="canonical"/g)||[]).length,1);
@@ -279,4 +279,48 @@ test('future Experiences custom domains are redirect-only and never forward requ
   assert.equal(www.headers.get('location'),'https://artisanatlas.in/experiences/');
   const robots=await wrapped.fetch(req('/robots.txt'),env);
   assert.match(await robots.text(),/Disallow: \/admin\//);
+});
+
+test('website enquiry form is private and preselects purpose',async()=>{
+  const wrapped=bridgeLegacy({fetch:()=>{throw Error('No legacy needed')}},()=>{throw Error('No upstream needed')});
+  const get=await wrapped.fetch(req('/enquire/?purpose=experience-host'),env);
+  assert.equal(get.status,200);
+  assert.equal(get.headers.get('x-robots-tag'),'noindex, nofollow');
+  const body=await get.text();
+  assert.match(body,/value="experience-host" selected/);
+  assert.match(body,/name="email"[^>]*required/);
+  assert.match(body,/action="\/enquire\/" method="post"/);
+  assert.match(body,/mailto:origin@artisanatlas\.in/);
+});
+test('enquiry receipt shown only after upstream durable success and exact ID',async()=>{
+  const id='e4aa2087-fc76-4c8d-bf6c-a3e25236ec1f';
+  const fields=new URLSearchParams({request_id:id,purpose:'general',name:'Test',email:'test@example.invalid',message:'Test message',acknowledged_privacy:'yes',website:''});
+  const request=origin=>req('/enquire/',{method:'POST',headers:{Origin:origin,'Content-Type':'application/x-www-form-urlencoded','Sec-Fetch-Site':'same-origin',Cookie:'private=secret'},body:fields.toString()});
+  let calls=0;
+  const wrapped=bridgeLegacy(legacy,async (url,options)=>{
+    calls++;
+    assert.match(url,/\/public-enquiries\/v1\/$/);
+    assert.equal(options.method,'POST');
+    assert.equal(options.headers.Cookie,undefined);
+    assert.equal(JSON.parse(options.body).email,'test@example.invalid');
+    return Response.json({ok:true,receipt:id},{status:201});
+  });
+  const got=await wrapped.fetch(request('https://artisanatlas.in'),env);
+  assert.equal(got.status,200);
+  assert.match(await got.text(),/Your message has been saved/);
+  assert.equal((await wrapped.fetch(request('https://other.invalid'),env)).status,403);
+  assert.equal(calls,1);
+  const blocked=bridgeLegacy(legacy,async()=>new Response('No backend',{status:503}));
+  const unavailable=await blocked.fetch(request('https://artisanatlas.in'),env);
+  assert.equal(unavailable.status,503);
+  const body=await unavailable.text();
+  assert.doesNotMatch(body,/Your message has been saved/);
+  assert.match(body,/could not confirm receipt/i);
+});
+test('public enquiry CTA rewriting retains visible business email',async()=>{
+  const wrapped=bridgeLegacy(legacy,async()=>new Response('<html><head><title>Old</title></head><body><main><a href="mailto:origin@artisanatlas.in?subject=Artisan%20Atlas%20sales%20enquiry">Email sales</a><a href="mailto:origin@artisanatlas.in">origin@artisanatlas.in</a></main></body></html>',{headers:{'Content-Type':'text/html','X-Robots-Tag':'noindex, nofollow'}}));
+  const html=await (await wrapped.fetch(req('/contact/'),env)).text();
+  assert.match(html,/href="\/enquire\/\?purpose=sales"/);
+  assert.match(html,/href="mailto:origin@artisanatlas\.in">origin@artisanatlas\.in/);
+  assert.match(html,/Open our enquiry form/);
 });

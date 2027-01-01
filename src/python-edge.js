@@ -4,6 +4,7 @@
 // app remains noindex at its own hostname, and record/search URLs stay noindex.
 import { RETAILER_GUIDE_PATH, RETAILER_GUIDE_TITLE, RETAILER_GUIDE_DESCRIPTION, retailerGuide } from './retailer-guide.js';
 import { EXPERIENCES_PATH, EXPERIENCES_CSS_PATH, EXPERIENCES_TITLE, EXPERIENCES_DESCRIPTION, experiencesPage, experiencesCss } from './experiences.js';
+import {ENQUIRY_PATH, handleEnquiry, linkEnquiries} from './public-enquiry.js';
 const ORIGIN = 'https://artisanatlas.in';
 const SEO = new Map([
   [EXPERIENCES_PATH, [EXPERIENCES_TITLE, EXPERIENCES_DESCRIPTION]],
@@ -64,6 +65,10 @@ async function seoResponse(req,response) {
     body=body.replace(/<nav\b[^>]*>[\s\S]*?<\/nav>/i,nav=>nav.replace(/<\/nav>/i,'<a href="'+EXPERIENCES_PATH+'">Experiences</a></nav>'));
     body=body.replace(/<\/main>/i,experienceLink+'</main>');
   }
+  if (metadata && normalized==='/privacy/') {
+    body=body.replace('This version does not collect enquiries through website forms or accept payments.','Our enquiry form stores the information you submit for authorised staff to respond privately. We do not accept payments through this form.').replace('This release does not collect enquiries through website forms or accept payments.','Our enquiry form stores the information you submit for authorised staff to respond privately. We do not accept payments through this form.');
+  }
+  if (metadata) body=linkEnquiries(body,normalized==='/contact/');
   headers.delete('Content-Length'); headers.delete('Content-Encoding'); headers.delete('ETag');
   return new Response(body,{status:response.status,statusText:response.statusText,headers});
 }
@@ -95,6 +100,10 @@ export function bridgeLegacy(legacy, upstreamFetch = fetch) {
     async fetch(req, env, ctx) {
       const url = new URL(req.url);
       const path = url.pathname;
+      // Only the exact canonical enquiry path may receive a bounded public POST.
+      if (url.origin === ORIGIN && path === ENQUIRY_PATH) {
+        return handleEnquiry(req,upstreamFetch,UPSTREAM);
+      }
       if (!['GET','HEAD'].includes(req.method)) {
         return new Response('Method not allowed', {status:405,headers:{Allow:'GET, HEAD','Cache-Control':'no-store'}});
       }
