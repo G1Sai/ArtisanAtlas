@@ -105,6 +105,13 @@ export function bridgeLegacy(legacy, upstreamFetch = fetch) {
           headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
         });
       }
+      // This public key is only IndexNow domain-ownership proof. Match a single
+      // canonical root filename rather than exposing other paths or upstream data.
+      if (url.origin === ORIGIN && path === '/5898783fddc213a0d9630abd89925f9d.txt' && !url.search) {
+        return new Response(req.method === 'HEAD' ? null : '5898783fddc213a0d9630abd89925f9d', {
+          headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex'}
+        });
+      }
       // The BIMI file is served by Cloudflare's own static asset binding.
       if (path === '/bimi.svg') return env.ASSETS.fetch(req);
       if (url.origin === ORIGIN && ['/robots.txt','/sitemap.xml'].includes(path)) {
