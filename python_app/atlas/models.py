@@ -1383,6 +1383,14 @@ class PublicEnquiry(models.Model):
         CORRECTION = "correction", "Provenance correction"
         CONSENT = "consent-withdrawal", "Consent withdrawal"
 
+    class Status(models.TextChoices):
+        NEW = "new", "New"
+        IN_PROGRESS = "in-progress", "In progress"
+        WAITING = "waiting", "Waiting for reply"
+        CLOSED = "closed", "Closed"
+
+    ACTIVE_STATUSES = (Status.NEW, Status.IN_PROGRESS, Status.WAITING)
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     purpose = models.CharField(max_length=32, choices=Purpose.choices)
     name = models.CharField(max_length=100)
@@ -1393,6 +1401,17 @@ class PublicEnquiry(models.Model):
     party_size = models.PositiveSmallIntegerField(null=True, blank=True)
     acknowledged_privacy = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.NEW, db_index=True
+    )
+    follow_up_on = models.DateField(
+        null=True, blank=True, db_index=True,
+        help_text="Date for the next follow-up. Leave blank if none is needed.",
+    )
+    internal_note = models.TextField(
+        max_length=1000, blank=True,
+        help_text="Private operational note. Do not enter credentials or sensitive documents.",
+    )
 
     def __str__(self):
         return f"Enquiry {self.pk}"

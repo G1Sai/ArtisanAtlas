@@ -6,11 +6,13 @@ from django.contrib import admin, messages
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import Case, IntegerField, Q, Value, When
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.template import engines
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
+from django.utils import timezone
 from django.utils.html import format_html
 
 from .models import (
@@ -809,17 +811,71 @@ class AssistantDraftAccessAdmin(NoDeleteAdmin):
             )
 
 
+class EnquiryQueueFilter(admin.SimpleListFilter):
+    title = "Work queue"
+    parameter_name = "queue"
+
+    def lookups(self, request, model_admin):
+        return (
+            ("active", "All open"),
+            ("new", "New"),
+            ("due", "Follow-ups due"),
+            ("urgent", "Consent or correction requests"),
+            ("closed", "Closed"),
+        )
+
+    def queryset(self, request, queryset):
+        active = Q(status__in=PublicEnquiry.ACTIVE_STATUSES)
+        if self.value() == "active":
+            return queryset.filter(active)
+        if self.value() == "new":
+            return queryset.filter(status=PublicEnquiry.Status.NEW)
+        if self.value() == "due":
+            return queryset.filter(active, follow_up_on__lte=timezone.localdate())
+        if self.value() == "urgent":
+            return queryset.filter(
+                active, purpose__in=(PublicEnquiry.Purpose.CONSENT, PublicEnquiry.Purpose.CORRECTION)
+            )
+        if self.value() == "closed":
+            return queryset.filter(status=PublicEnquiry.Status.CLOSED)
+        return queryset
+
+
 @admin.register(PublicEnquiry)
 class PublicEnquiryAdmin(admin.ModelAdmin):
-    """Private submissions only for explicitly permissioned MFA staff."""
+    """Private submissions; only authorised MFA staff can update workflow metadata."""
 
-    list_display = ("id", "purpose", "created_at")
-    list_filter = ("purpose", "created_at")
+    list_display = ("id", "purpose", "status", "follow_up_on", "created_at")
+    list_filter = (EnquiryQueueFilter, "purpose", "status", "created_at")
+    list_per_page = 50
     actions = None
-    readonly_fields = (
+    # Never display or search contact details in the list URL or dashboard.
+    submitted_fields = (
         "id", "purpose", "name", "email", "message", "craft_region",
         "preferred_date", "party_size", "acknowledged_privacy", "created_at",
     )
+    workflow_fields = ("status", "follow_up_on", "internal_note")
+    fieldsets = (
+        ("Follow-up", {"fields": workflow_fields}),
+        ("Original enquiry (read-only)", {"fields": submitted_fields}),
+    )
+    readonly_fields = submitted_fields
+
+    def get_queryset(self, request):
+        queryset = super().get_queryset(request)
+        return queryset.annotate(
+            queue_priority=Case(
+                When(status=PublicEnquiry.Status.CLOSED, then=Value(3)),
+                When(
+                    purpose__in=(PublicEnquiry.Purpose.CONSENT, PublicEnquiry.Purpose.CORRECTION),
+                    then=Value(0),
+                ),
+                When(follow_up_on__lte=timezone.localdate(), then=Value(1)),
+                When(status=PublicEnquiry.Status.NEW, then=Value(1)),
+                default=Value(2),
+                output_field=IntegerField(),
+            )
+        ).order_by("queue_priority", "created_at", "pk")
 
     def has_view_permission(self, request, obj=None):
         return staff_has_permission(request.user, "atlas.view_publicenquiry")
@@ -831,7 +887,35 @@ class PublicEnquiryAdmin(admin.ModelAdmin):
         return False
 
     def has_change_permission(self, request, obj=None):
-        return False
+        return self.has_view_permission(request, obj) and staff_has_permission(
+            request.user, "atlas.change_publicenquiry"
+        )
 
     def has_delete_permission(self, request, obj=None):
         return staff_has_permission(request.user, "atlas.delete_publicenquiry")
+
+    def save_model(self, request, obj, form, change):
+        if not change or not self.has_change_permission(request, obj):
+            raise PermissionDenied
+        # Update only explicitly editable workflow fields, even if someone submits
+        # forged request keys or another operator changes the original record.
+        changed_fields = [name for name in self.workflow_fields if name in form.changed_data]
+        if not changed_fields:
+            return
+        with transaction.atomic():
+            current = PublicEnquiry.objects.select_for_update().get(pk=obj.pk)
+            old_status = current.status
+            for field in changed_fields:
+                setattr(current, field, getattr(obj, field))
+            current.full_clean()
+            current.save(update_fields=changed_fields)
+            AuditLog.objects.create(
+                actor=request.user,
+                action="enquiry_workflow_changed",
+                details={
+                    "enquiry": str(current.pk),
+                    "from_status": old_status,
+                    "to_status": current.status,
+                    "changed_fields": changed_fields,
+                },
+            )
