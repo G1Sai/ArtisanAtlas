@@ -19,7 +19,7 @@ from django.urls import include, path, reverse
 
 from . import qr_exports as exports
 from .models import Entity, Kind, Passport
-from .services import transition
+from .services import change_status, transition
 from .test_helpers import approved_publish, verified_session
 
 # Exercise the new URL routes without modifying the existing project's
@@ -85,9 +85,7 @@ def png_image(data):
     raw = zlib.decompress(parts[b"IDAT"])
     assert len(raw) == (width + 1) * height
     assert all(raw[i * (width + 1)] == 0 for i in range(height))
-    pixels = b"".join(
-        raw[i * (width + 1) + 1 : (i + 1) * (width + 1)] for i in range(height)
-    )
+    pixels = b"".join(raw[i * (width + 1) + 1 : (i + 1) * (width + 1)] for i in range(height))
     return memoryview(pixels).cast("B", shape=[height, width])
 
 
@@ -270,3 +268,72 @@ class QRHTTPTests(TestCase):
         verified_session(self.client, self.admin)
         for params in ({"format": "private"}, {"format": "label-svg", "width_mm": "3"}):
             self.assertEqual(self.client.get(self.path, params).status_code, 400)
+
+    def test_admin_bulk_export_preparation_and_download(self):
+        self.publish()
+        second = Passport.objects.create(
+            entity=Entity.objects.create(
+                kind=Kind.PRODUCT, name="Second QR test", category="woodcraft"
+            ),
+        )
+        approved_publish(second, self.admin)
+        verified_session(self.client, self.admin)
+        changelist = reverse("admin:atlas_passport_changelist")
+        result = self.client.post(
+            changelist,
+            {
+                "action": "prepare_qr_export",
+                "_selected_action": [self.passport.pk, second.pk],
+                "index": "0",
+            },
+        )
+        self.assertEqual(result.status_code, 200)
+        self.assertTemplateUsed(result, "staff/qr_bulk_prepare.html")
+        self.assertContains(result, self.passport.public_id)
+        self.assertContains(result, second.public_id)
+        self.assertContains(result, reverse("qr-bulk"))
+        self.assertNotContains(result, "Second QR test")
+        self.assertIn("no-store", result["Cache-Control"])
+        self.assertEqual(result["X-Robots-Tag"], "noindex, nofollow")
+        bulk = self.client.post(
+            reverse("qr-bulk"),
+            {
+                "public_id": [self.passport.public_id, second.public_id],
+                "format": "sheet-pdf",
+                "width_mm": "60",
+                "height_mm": "60",
+                "page_size": "LETTER",
+            },
+        )
+        self.assertEqual(bulk.status_code, 200)
+        self.assertTrue(bulk.content.startswith(b"%PDF-"))
+        change_status(second.pk, self.admin, Passport.Status.SUSPENDED)
+        denied = self.client.post(
+            reverse("qr-bulk"),
+            {"public_id": [self.passport.public_id, second.public_id], "format": "svg"},
+        )
+        self.assertEqual(denied.status_code, 404)
+
+    def test_admin_bulk_export_refuses_drafts_and_view_only_staff(self):
+        verified_session(self.client, self.admin)
+        changelist = reverse("admin:atlas_passport_changelist")
+        payload = {
+            "action": "prepare_qr_export",
+            "_selected_action": [self.passport.pk],
+            "index": "0",
+        }
+        result = self.client.post(changelist, payload, follow=True)
+        self.assertNotContains(result, "Download QR assets")
+        self.assertContains(result, "The full selection must be issued and currently visible")
+        self.publish()
+        self.staff.user_permissions.add(
+            Permission.objects.get(
+                codename="view_passport", content_type=ContentType.objects.get_for_model(Passport)
+            )
+        )
+        verified_session(self.client, self.staff)
+        listing = self.client.get(changelist)
+        self.assertEqual(listing.status_code, 200)
+        self.assertNotContains(listing, "Prepare QR / print label export")
+        result = self.client.post(changelist, payload, follow=True)
+        self.assertNotContains(result, "Download QR assets")

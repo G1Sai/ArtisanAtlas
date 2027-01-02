@@ -87,3 +87,26 @@ Local regression: 95 discovered, 92 passed, 3 PostgreSQL-specific concurrency te
 The authenticated start flow now redirects into an MFA/permission-gated, non-mutating completion workspace, with a return link on Passport admin. It offers anchored links into existing guarded entity, typed-record, category-attribute, relationship, claim, scoped-consent and (only when enabled and authorised) private evidence forms. A bounded staff-only outgoing relationship summary, required-attribute, publication permission and current identity-consent checks, and limited proposed identity/description preview help operators prepare review. Private documents, grantor names, and evidence references are not rendered, and no publication or verification claim occurs. Existing service transitions remain authoritative. The guided links do not replace administrator validation or create a consent grant; actual consent must be obtained independently.
 
 Local isolated checkout: 107 tests discovered, 104 passed and 3 PostgreSQL-only concurrency tests skipped on SQLite, including actual admin relationship add/duplicate rejection and consent evidence-reference round-trip, permissions, no-cache/noindex, GET-only completion, consent omission and public invisibility. Ruff, Django system check and migration consistency check passed. Remote CI and hosted route verification remain pending until the deployment completes. No production records created.
+
+## 2027-01-02 bulk QR operator release candidate
+
+- Rebased the previously tested QR operator workflow onto the current
+  production Django branch, including the private enquiry system and the
+  simplified public UX. No schema changes, external services, credentials,
+  public record changes, or payment changes.
+- The Passport admin action prepares print sheets and downloadable QR label
+  bundles for 1–100 eligible issued records. It requires verified MFA and
+  both passport view/export permissions. The POST endpoint independently
+  repeats all eligibility, consent, status, dimensional and CSRF checks.
+  Mixed restricted selections fail closed. QR codes carry only the stable
+  first-party public URL, not personal identifiers or private evidence.
+- Local full regression: 123 discovered, 120 passed, 3 PostgreSQL-only
+  concurrency cases skipped on SQLite. Ruff, Django checks and migration
+  consistency passed; CI runs the PostgreSQL suite before automatic release.
+- Free trial status checked in the authenticated Railway dashboard:
+  25 days or $4.92 remaining. The preceding public UX deployment is active
+  (sleeping normally when idle). No paid upgrade or account change.
+- Customer-facing release gate: mobile-first, accessible controls, visible
+  business email alongside direct contact, minimal fields and steps, useful
+  copy without placeholder/demo/implementation notes. Explain genuine
+  limits concisely; do not fabricate readiness, bookings or evidence.

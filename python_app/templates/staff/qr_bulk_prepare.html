@@ -1,0 +1,36 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<h2>Download labels for {{ public_ids|length }} selected passports</h2>
+<p>Only issued, currently visible records can be exported. The system checks every record again before downloading. QR codes point to the first-party public passport and contain no private producer data.</p>
+<form method="post" action="{{ export_url }}">
+  {% csrf_token %}
+  {% for public_id in public_ids %}<input type="hidden" name="public_id" value="{{ public_id }}">{% endfor %}
+  <fieldset class="module aligned">
+    <div class="form-row">
+      <label for="qr-format">Export format</label>
+      <select name="format" id="qr-format">
+        <option value="sheet-pdf">Print-ready PDF sheet</option>
+        <option value="label-pdf">Individual PDF labels (ZIP)</option>
+        <option value="label-svg">Scalable SVG labels (ZIP)</option>
+        <option value="png">QR PNG images (ZIP, 300 DPI)</option>
+        <option value="svg">QR SVG images (ZIP)</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label for="qr-width">Label width (mm)</label>
+      <input type="number" id="qr-width" name="width_mm" min="42" max="150" value="60" required>
+    </div>
+    <div class="form-row">
+      <label for="qr-height">Label height (mm)</label>
+      <input type="number" id="qr-height" name="height_mm" min="42" max="150" value="60" required>
+    </div>
+    <div class="form-row">
+      <label for="qr-paper">PDF sheet paper size</label>
+      <select id="qr-paper" name="page_size"><option value="A4">A4</option><option value="LETTER">US Letter</option></select>
+      <p class="help">Label size is used for print labels only. Print at actual size (100%). A too-small QR or an incompatible paper size will be rejected.</p>
+    </div>
+  </fieldset>
+  <details><summary>Selected public passport identifiers</summary><ul>{% for public_id in public_ids %}<li>{{ public_id }}</li>{% endfor %}</ul></details>
+  <div class="submit-row"><input type="submit" value="Download QR assets" class="default"> <a href="{{ cancel_url }}">Return to passport list</a></div>
+</form>
+{% endblock %}

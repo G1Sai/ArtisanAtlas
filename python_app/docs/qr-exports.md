@@ -5,6 +5,18 @@ URL. It never accepts a URL from a user, request host, staging setting, or
 personal data field. The QR is a lookup link, **not a tamper-proof certificate
 or anti-counterfeit authentication mechanism**.
 
+## Operator workflow
+
+In the password-and-MFA protected Passport administration list, select
+one to 100 issued and currently visible passports. Choose **Prepare QR /
+print label export** from Actions, then select a format. For print labels,
+choose label height and width; PDF sheets support A4 or US Letter. Choose
+**Download QR assets**. If any selected record is suspended, withdrawn or
+loses publication permission, the entire download is refused.
+
+For sheets, start with the default 60 × 60 mm dimensions, print at actual
+size (100%, not fit-to-page), and scan a test label before printing a run.
+
 ## Integration
 
 - Include `atlas.qr_urls` ahead of the catch-all in the application's URLconf

@@ -43,8 +43,10 @@ from .models import (
     SupplierProfile,
     VerificationRecord,
 )
+from .qr_exports import MAX_BULK
 from .security_policy import require_staff_permission, staff_has_permission
 from .services import change_status, review_claim, withdraw_consent
+from .views import visible
 
 EDITABLE_STATES = (Passport.Status.DRAFT, Passport.Status.SUSPENDED)
 
@@ -229,7 +231,7 @@ class PassportAdmin(EntityDraftAdmin):
         "responsible_administrator",
         "qr_link",
     )
-    actions = ("submit_review", "issue", "suspend", "withdraw")
+    actions = ("prepare_qr_export", "submit_review", "issue", "suspend", "withdraw")
 
     def get_readonly_fields(self, request, obj=None):
         return (
@@ -248,6 +250,44 @@ class PassportAdmin(EntityDraftAdmin):
         if obj and obj.pk and obj.status == Passport.Status.PUBLISHED:
             return format_html('<a href="{}">SVG</a>', reverse("qr", args=[obj.public_id]))
         return "Issue first"
+
+    def has_export_permission(self, request):
+        return permitted(request, "view_passport") and permitted(request, "export_passport")
+
+    @admin.action(description="Prepare QR / print label export", permissions=["export"])
+    def prepare_qr_export(self, request, queryset):
+        require(request, "view_passport")
+        require(request, "export_passport")
+        ids = list(
+            queryset.order_by("public_id").values_list("public_id", flat=True)[: MAX_BULK + 1]
+        )
+        if not 1 <= len(ids) <= MAX_BULK:
+            self.message_user(request, f"Select 1–{MAX_BULK} passports.", messages.ERROR)
+            return None
+        eligible = set(visible().filter(public_id__in=ids).values_list("public_id", flat=True))
+        if eligible != set(ids):
+            self.message_user(
+                request,
+                "The full selection must be issued and currently visible. No export was prepared.",
+                messages.ERROR,
+            )
+            return None
+        # The existing POST-only endpoint repeats permission, consent, status,
+        # dimensions and selection checks at download time.
+        response = TemplateResponse(
+            request,
+            "staff/qr_bulk_prepare.html",
+            {
+                **self.admin_site.each_context(request),
+                "title": "Prepare QR / print label export",
+                "public_ids": ids,
+                "export_url": reverse("qr-bulk"),
+                "cancel_url": reverse("admin:atlas_passport_changelist"),
+            },
+        )
+        response["Cache-Control"] = "private, no-store"
+        response["X-Robots-Tag"] = "noindex, nofollow"
+        return response
 
     def has_review_permission(self, request):
         return permitted(request, "review_passport")
