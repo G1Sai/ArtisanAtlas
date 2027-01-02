@@ -21,5 +21,5 @@ the message, contact details or private note. No roles or assistant
 credentials are changed. Keep sensitive details out of the notes.
 
 Migration 0006 adds private workflow metadata; existing enquiries start as
-New. No public form fields or API changes. Alerts and outbound messaging
+New. Database defaults keep inserts by the preceding release compatible during deployment. No public form fields or API changes. Alerts and outbound messaging
 are not enabled: the dashboard is the private operational queue.

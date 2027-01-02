@@ -18,11 +18,11 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='publicenquiry',
             name='internal_note',
-            field=models.TextField(blank=True, help_text='Private operational note. Do not enter credentials or sensitive documents.', max_length=1000),
+            field=models.TextField(blank=True, db_default='', default='', help_text='Private operational note. Do not enter credentials or sensitive documents.', max_length=1000),
         ),
         migrations.AddField(
             model_name='publicenquiry',
             name='status',
-            field=models.CharField(choices=[('new', 'New'), ('in-progress', 'In progress'), ('waiting', 'Waiting for reply'), ('closed', 'Closed')], db_index=True, default='new', max_length=16),
+            field=models.CharField(choices=[('new', 'New'), ('in-progress', 'In progress'), ('waiting', 'Waiting for reply'), ('closed', 'Closed')], db_default='new', db_index=True, default='new', max_length=16),
         ),
     ]

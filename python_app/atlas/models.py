@@ -1402,14 +1402,14 @@ class PublicEnquiry(models.Model):
     acknowledged_privacy = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     status = models.CharField(
-        max_length=16, choices=Status.choices, default=Status.NEW, db_index=True
+        max_length=16, choices=Status.choices, default=Status.NEW, db_default=Status.NEW, db_index=True
     )
     follow_up_on = models.DateField(
         null=True, blank=True, db_index=True,
         help_text="Date for the next follow-up. Leave blank if none is needed.",
     )
     internal_note = models.TextField(
-        max_length=1000, blank=True,
+        max_length=1000, blank=True, default="", db_default="",
         help_text="Private operational note. Do not enter credentials or sensitive documents.",
     )
 
